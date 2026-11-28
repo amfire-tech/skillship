@@ -76,13 +76,25 @@ def _execute(
         return response
 
     except (AiServiceUnavailable, AiServiceError) as exc:
-        duration_ms = int((time.perf_counter() - t0) * 1000)
-        job.status      = _Status.FAILED
-        job.error       = str(exc)
-        job.duration_ms = duration_ms
-        job.save(update_fields=["status", "error", "duration_ms", "updated_at"])
-        logger.error("ai_bridge: job %s FAILED — %s", job.id, exc)
+        _mark_failed(job, t0, exc.describe())
+        logger.error(
+            "ai_bridge: %s job %s FAILED — user=%s school=%s — %s",
+            kind, job.id, created_by.id, school.id if school else "-", exc.describe(),
+        )
         raise
+    except Exception as exc:
+        # Bug on our side (bad payload type, unexpected response shape…). Never
+        # leave the job stuck in RUNNING, and keep the traceback in the logs.
+        _mark_failed(job, t0, f"internal error {type(exc).__name__}: {exc}")
+        logger.exception("ai_bridge: %s job %s crashed", kind, job.id)
+        raise
+
+
+def _mark_failed(job: AiJob, t0: float, error: str) -> None:
+    job.status      = _Status.FAILED
+    job.error       = error[:4000]
+    job.duration_ms = int((time.perf_counter() - t0) * 1000)
+    job.save(update_fields=["status", "error", "duration_ms", "updated_at"])
 
 
 def career_ask(*, school: School, user: User, payload: dict[str, Any]) -> dict[str, Any]:

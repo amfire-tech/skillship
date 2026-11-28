@@ -8,7 +8,8 @@ Every view:
   2. Validates the request body with the matching serializer.
   3. Assembles the full AI-service payload (server-stamped fields + client data).
   4. Delegates to services.py which handles AiJob persistence + the actual call.
-  5. Maps AiServiceUnavailable → 503 so the frontend gets a clean error.
+  5. Maps AI failures through ai_failure_response → a specific message + ref id for the
+     user; the full cause is already logged and stored on the AiJob row.
 
 All four views are wrapped in @transaction.non_atomic_requests in urls.py so
 Django's ATOMIC_REQUESTS does not hold a DB connection open during the AI call.
@@ -36,10 +37,11 @@ from apps.common.permissions import (
     IsTeacher,
     Role,
 )
+from apps.common.request_id import current_request_id
 from apps.schools.models import School
 
 from . import services
-from .client import AiServiceError, AiServiceUnavailable
+from .client import AiBridgeError, AiServiceError, AiServiceUnavailable
 from .permissions import CanUseAI
 from .serializers import (
     AdaptiveNextSerializer,
@@ -52,6 +54,47 @@ from .serializers import (
 )
 
 logger = logging.getLogger(__name__)
+
+# What the user sees per failure type. The real cause (every model tried and
+# why it failed) is in the logs and AiJob.error under the same ref id.
+_USER_MESSAGES = {
+    "llm_unavailable": "The AI is very busy right now. Please try again in a minute.",
+    "timeout": "The AI took too long to answer. Please try again, or ask for fewer questions.",
+    "unreachable": "The AI service is not reachable right now. Please try again shortly.",
+    "http_502": "The AI gave an unusable answer. Please try again.",
+}
+_GENERIC_MESSAGE = "The AI request failed. Please try again shortly."
+
+
+def ai_failure_response(exc: AiBridgeError) -> Response:
+    """Turn an AI-call failure into the response the frontend shows.
+
+    services._execute has already logged exc.describe() with the job id.
+    """
+    rid = current_request_id()
+    if exc.status_code == 403:
+        logger.error(
+            "ai-service refused the internal key — AI_SERVICE_INTERNAL_KEY differs "
+            "between backend and ai-service env (rid=%s)", rid,
+        )
+    user_fixable = exc.status_code in (415, 422) and exc.error_code.startswith("http_")
+    if isinstance(exc, AiServiceError) and user_fixable:
+        # User-fixable input (unreadable PDF, wrong file type) — say exactly what.
+        message, http_status = exc.detail, status.HTTP_400_BAD_REQUEST
+    else:
+        message = _USER_MESSAGES.get(exc.error_code, _GENERIC_MESSAGE)
+        http_status = (
+            status.HTTP_503_SERVICE_UNAVAILABLE if isinstance(exc, AiServiceUnavailable)
+            else status.HTTP_502_BAD_GATEWAY
+        )
+    return Response(
+        {
+            "detail": f"{message} (ref: {rid})",
+            "error_code": exc.error_code or "ai_error",
+            "request_id": rid,
+        },
+        status=http_status,
+    )
 
 _503 = OpenApiResponse(description="AI service temporarily unavailable.")
 _403 = OpenApiResponse(description="Insufficient role or missing school context.")
@@ -148,12 +191,8 @@ class CareerRoadmapView(APIView):
         payload = {"student_context": _student_career_context(user)}
         try:
             result = services.career_roadmap(school=user.school, user=user, payload=payload)
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("career_roadmap failed — user=%s err=%s", user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
         return Response(result)
 
 
@@ -173,12 +212,8 @@ class CareerRecommendationsView(APIView):
         payload = {"student_context": _student_career_context(user)}
         try:
             result = services.career_recommendations(school=user.school, user=user, payload=payload)
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("career_recommendations failed — user=%s err=%s", user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
         return Response(result)
 
 
@@ -214,12 +249,8 @@ class CareerAskView(APIView):
 
         try:
             result = services.career_ask(school=user.school, user=user, payload=payload)
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("career_ask failed — user=%s err=%s", user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -245,12 +276,8 @@ class CollegeFinderView(APIView):
                 user=request.user,
                 payload=ser.validated_data,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("college_finder failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -278,12 +305,8 @@ class GenerateQuestionsView(APIView):
                 user=request.user,
                 payload=ser.validated_data,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("generate_questions failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -324,12 +347,8 @@ class GenerateQuestionsFromPdfView(APIView):
                 filename=uploaded.name,
                 form_fields=form_fields,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("generate_from_pdf failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -355,12 +374,8 @@ class AdaptiveNextView(APIView):
                 user=request.user,
                 payload=ser.validated_data,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("adaptive_next failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -388,12 +403,8 @@ class GradeShortView(APIView):
                 user=request.user,
                 payload=ser.validated_data,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("grade_short failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)
 
@@ -434,11 +445,7 @@ class ContentSearchView(APIView):
                 user=request.user,
                 payload=payload,
             )
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("content_search failed — user=%s err=%s", request.user.id, exc)
-            return Response(
-                {"detail": "AI service is temporarily unavailable. Please try again shortly."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         return Response(result)

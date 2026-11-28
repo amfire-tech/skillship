@@ -5,10 +5,15 @@ Owner:   Navanish
 
 Design rules:
   - Every request carries X-Internal-Key so the AI service rejects direct browser calls.
-  - 5xx responses and transport errors are retried up to three times with exponential
-    back-off (1 s, 2 s, 4 s). 4xx errors are not retried — they indicate a bad payload.
-  - Only AiClient, AiServiceUnavailable, AiServiceError, and the module-level
-    ai_client singleton are public. httpx never leaks to callers.
+  - Every request also carries X-Request-ID, so one id ties the Django and
+    ai-service log lines (and the AiJob row) for a call together.
+  - Connect errors and bare 5xx (service restarting, proxy hiccup) are retried with
+    back-off (1 s, 2 s), only while the call is young. NOT retried: 4xx (bad payload),
+    read timeouts (the LLM call is already running), and structured ai-service errors
+    (it already walked its whole model chain — resending only burns the time budget).
+  - Every failure raises AiServiceUnavailable/AiServiceError carrying status_code,
+    error_code, detail, attempts and request_id from the ai-service, so callers and
+    logs see the real cause. httpx never leaks to callers.
   - Thread-safety: httpx.Client is thread-safe. The module-level singleton is safe to
     share across gunicorn threads — each pre-fork worker process gets its own copy.
 """
@@ -22,20 +27,79 @@ from typing import Any
 import httpx
 from django.conf import settings
 
+from apps.common.request_id import current_request_id
+
 logger = logging.getLogger(__name__)
 
-_TIMEOUT = httpx.Timeout(connect=5.0, read=30.0, write=10.0, pool=5.0)
+# Read budget must stay under gunicorn's --timeout 60 and nginx's
+# proxy_read_timeout 60s, otherwise the worker is killed mid-call and the
+# browser gets a bare 502 instead of our 503 JSON.
+_TIMEOUT = httpx.Timeout(connect=5.0, read=45.0, write=10.0, pool=5.0)
 _RETRYABLE_STATUS = frozenset({500, 502, 503, 504})
 _MAX_RETRIES = 3
 _BACKOFF_SECONDS = (1.0, 2.0, 4.0)  # delay before attempt 2, 3, 4
+# Never start a retry this late into a call — keeps the total under gunicorn's 60 s.
+_RETRY_WINDOW_SECONDS = 10.0
 
 
-class AiServiceUnavailable(Exception):
-    """AI service is unreachable or consistently returning 5xx."""
+class AiBridgeError(Exception):
+    """Base for AI-call failures. Carries what the ai-service said went wrong."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        error_code: str = "",
+        detail: str = "",
+        attempts: list[str] | None = None,
+        request_id: str = "",
+    ) -> None:
+        self.status_code = status_code
+        self.error_code = error_code
+        self.detail = detail
+        self.attempts = attempts or []
+        self.request_id = request_id
+        super().__init__(message)
+
+    def describe(self) -> str:
+        """Everything known about the failure on one line — for logs and AiJob.error."""
+        parts = [str(self)]
+        if self.attempts:
+            parts.append("models tried: " + "; ".join(self.attempts))
+        if self.request_id:
+            parts.append(f"rid={self.request_id}")
+        return " | ".join(parts)
 
 
-class AiServiceError(Exception):
-    """AI service returned a non-retryable error (4xx or malformed JSON)."""
+class AiServiceUnavailable(AiBridgeError):
+    """AI service is unreachable, timed out, or every model it tried was down."""
+
+
+class AiServiceError(AiBridgeError):
+    """AI service rejected the call (4xx) or answered with something unusable."""
+
+
+def _error_fields(r: httpx.Response) -> dict[str, Any]:
+    """Pull {error_code, detail, attempts, request_id} out of an ai-service error."""
+    fields: dict[str, Any] = {
+        "status_code": r.status_code,
+        "request_id": r.headers.get("X-Request-ID", ""),
+        "error_code": "",
+        "detail": r.text[:500],
+        "attempts": [],
+    }
+    try:
+        body = r.json()
+    except ValueError:
+        return fields
+    if isinstance(body, dict):
+        detail = body.get("detail", "")
+        fields["detail"] = (detail if isinstance(detail, str) else str(detail))[:500]
+        fields["error_code"] = str(body.get("error_code") or "")
+        fields["attempts"] = [str(a) for a in (body.get("attempts") or [])][:10]
+        fields["request_id"] = str(body.get("request_id") or fields["request_id"])
+    return fields
 
 
 class AiClient:
@@ -120,47 +184,71 @@ class AiClient:
         Multipart uploads cannot reuse the client's default `Content-Type: application/json`
         header — httpx must set the boundary itself. We strip the header per-request.
         """
-        last_exc: Exception | None = None
         is_multipart = files is not None
+        headers = {"X-Request-ID": current_request_id()}
+        t0 = time.monotonic()
+        last_exc: Exception | None = None
 
         for attempt, backoff in enumerate(_BACKOFF_SECONDS, start=1):
             try:
                 if is_multipart:
-                    r = self._http.post(path, files=files, data=data or {})
+                    r = self._http.post(path, files=files, data=data or {}, headers=headers)
                 else:
-                    r = self._http.post(path, json=body)
-
-                if r.status_code in _RETRYABLE_STATUS:
-                    if attempt < _MAX_RETRIES:
-                        logger.warning(
-                            "ai_bridge: %s → %s, retry %d/%d",
-                            path, r.status_code, attempt, _MAX_RETRIES,
-                        )
-                        time.sleep(backoff)
-                        continue
-                    raise AiServiceUnavailable(
-                        f"ai-service returned {r.status_code} after {_MAX_RETRIES} attempts"
-                    )
-
-                if r.status_code >= 400:
-                    raise AiServiceError(
-                        f"ai-service {path} → {r.status_code}: {r.text[:300]}"
-                    )
-
-                return r.json()
-
+                    r = self._http.post(path, json=body, headers=headers)
+            except httpx.ReadTimeout as exc:
+                # The AI service has the request and is still generating.
+                # Re-sending would rerun the whole LLM call and blow past the
+                # gunicorn/nginx 60 s limit, so give up now with a clean 503.
+                raise AiServiceUnavailable(
+                    f"ai-service {path} sent no answer within {_TIMEOUT.read:.0f}s",
+                    error_code="timeout",
+                ) from exc
             except (httpx.TimeoutException, httpx.ConnectError) as exc:
+                # Never reached the service (connect/pool/write) — safe to retry.
                 last_exc = exc
-                if attempt < _MAX_RETRIES:
+                if self._may_retry(attempt, t0):
                     logger.warning(
-                        "ai_bridge: %s transport error, retry %d/%d — %s",
-                        path, attempt, _MAX_RETRIES, exc,
+                        "ai_bridge: %s unreachable (%s), retry %d/%d",
+                        path, type(exc).__name__, attempt, _MAX_RETRIES,
                     )
                     time.sleep(backoff)
+                    continue
+                break
 
+            if r.status_code < 400:
+                try:
+                    return r.json()
+                except ValueError as exc:
+                    raise AiServiceError(
+                        f"ai-service {path} returned non-JSON ({r.status_code}): {r.text[:200]}",
+                        status_code=r.status_code, error_code="bad_response",
+                    ) from exc
+
+            fields = _error_fields(r)
+            message = (
+                f"ai-service {path} -> {r.status_code}"
+                f"{' ' + fields['error_code'] if fields['error_code'] else ''}: {fields['detail']}"
+            )
+            if r.status_code not in _RETRYABLE_STATUS:
+                raise AiServiceError(message, **fields)
+            # A structured error means the ai-service already handled it (walked
+            # its model chain); only bare 5xx from a restart/proxy is worth a resend.
+            if not fields["error_code"] and self._may_retry(attempt, t0):
+                logger.warning("ai_bridge: %s, retry %d/%d", message, attempt, _MAX_RETRIES)
+                time.sleep(backoff)
+                continue
+            raise AiServiceUnavailable(message, **fields)
+
+        # Only connect/pool/write failures get here.
         raise AiServiceUnavailable(
-            f"ai-service unreachable after {_MAX_RETRIES} attempts: {last_exc}"
+            f"ai-service {path} unreachable ({settings.AI_SERVICE_URL}): "
+            f"{type(last_exc).__name__}: {last_exc}",
+            error_code="unreachable",
         )
+
+    @staticmethod
+    def _may_retry(attempt: int, t0: float) -> bool:
+        return attempt < _MAX_RETRIES and time.monotonic() - t0 < _RETRY_WINDOW_SECONDS
 
     def close(self) -> None:
         self._http.close()

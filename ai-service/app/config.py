@@ -21,9 +21,21 @@ class Settings(BaseSettings):
 
     # Model Configuration
     MODEL_NAME: str = "gemini-2.5-flash"
-    # Used when MODEL_NAME hits its rate/quota limit (429). Empty disables fallback.
-    FALLBACK_MODEL_NAME: str = "gemini-3.5-flash-lite"
+    # Comma-separated models tried in order when MODEL_NAME is overloaded,
+    # rate-limited, retired or slow. The old single-value FALLBACK_MODEL_NAME
+    # env var is still read. _SAFETY_NET models are always appended after these.
+    FALLBACK_MODEL_NAMES: str = Field(
+        default="gemini-3.5-flash-lite",
+        validation_alias=AliasChoices("FALLBACK_MODEL_NAMES", "FALLBACK_MODEL_NAME"),
+    )
     EMBEDDING_MODEL: str = "models/text-embedding-004"
+
+    # Time limits. One Gemini call may take LLM_CALL_TIMEOUT_SECONDS before we
+    # move to the next model; all calls in one request share
+    # LLM_REQUEST_BUDGET_SECONDS. The budget must stay below Django's 45 s read
+    # timeout so Django always gets our real error instead of timing out.
+    LLM_CALL_TIMEOUT_SECONDS: float = 25.0
+    LLM_REQUEST_BUDGET_SECONDS: float = 40.0
 
     # Service Configuration
     AI_SERVICE_INTERNAL_KEY: str
@@ -45,6 +57,21 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore",
     )
+
+    def model_chain(self) -> list[str]:
+        """MODEL_NAME, the configured fallbacks, then the safety net — deduplicated."""
+        chain: list[str] = []
+        for name in [self.MODEL_NAME, *self.FALLBACK_MODEL_NAMES.split(","), *_SAFETY_NET]:
+            name = name.strip()
+            if name and name not in chain:
+                chain.append(name)
+        return chain
+
+
+# Always-on last resorts, picked from separate Gemini capacity pools and
+# checked against this API key on 2026-11-27. "-latest" aliases are never
+# retired, so the chain survives a model being switched off.
+_SAFETY_NET = ("gemini-flash-lite-latest", "gemini-3.1-flash-lite")
 
 
 # Global settings instance

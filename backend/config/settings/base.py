@@ -61,6 +61,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 # ── Middleware ────────────────────────────────────────────────────────────────
 MIDDLEWARE = [
+    "apps.common.request_id.RequestIdMiddleware",  # FIRST — ids every log line
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -195,6 +196,8 @@ SPECTACULAR_SETTINGS = {
 # ── CORS ──────────────────────────────────────────────────────────────────────
 CORS_ALLOWED_ORIGINS: list[str] = []  # overridden per environment
 CORS_ALLOW_CREDENTIALS = True
+# Lets the frontend read the id and show it in error toasts ("ref: …").
+CORS_EXPOSE_HEADERS = ["X-Request-ID"]
 # Skillship (roaming) teachers send the school they're acting in via the
 # `X-School-Context` request header. It is NOT in django-cors-headers' default
 # allowlist, so without this the browser preflight is rejected and EVERY scoped

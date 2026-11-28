@@ -28,7 +28,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.ai_bridge import services
-from apps.ai_bridge.client import AiServiceError, AiServiceUnavailable
+from apps.ai_bridge.client import AiBridgeError
+from apps.ai_bridge.views import ai_failure_response
 from apps.ai_bridge.permissions import CanUseAI
 from apps.common.permissions import IsStudent
 
@@ -181,9 +182,8 @@ class CareerRoadmapView(APIView):
             }
             try:
                 result = services.career_roadmap_detail(school=user.school, user=user, payload=payload)
-            except (AiServiceUnavailable, AiServiceError) as exc:
-                logger.warning("roadmap gen failed — user=%s err=%s", user.id, exc)
-                return Response(_AI_DOWN, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            except AiBridgeError as exc:
+                return ai_failure_response(exc)
             template = RoadmapTemplate.objects.create(
                 career_slug=career["slug"],
                 career_title=career["title"],
@@ -372,12 +372,14 @@ class CareerChecklistView(APIView):
         }
         try:
             result = services.career_checklist(school=user.school, user=user, payload=payload)
-        except (AiServiceUnavailable, AiServiceError) as exc:
-            logger.warning("checklist gen failed — user=%s err=%s", user.id, exc)
-            return Response(_AI_DOWN, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except AiBridgeError as exc:
+            return ai_failure_response(exc)
 
         tasks = result.get("tasks") or []
         if not tasks:
+            logger.warning(
+                "checklist gen returned no tasks — user=%s keys=%s", user.id, list(result),
+            )
             return Response(_AI_DOWN, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         start = timezone.localdate()

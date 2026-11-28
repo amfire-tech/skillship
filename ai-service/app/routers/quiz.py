@@ -6,7 +6,6 @@ Purpose: /quiz/generate, /quiz/adaptive-next, /quiz/grade-short endpoints.
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from google.genai import errors as genai_errors
 
 from app.deps import GeminiClient, verify_internal_key
 from app.engines import adaptive_quiz, question_gen, scoring
@@ -34,11 +33,6 @@ async def generate_quiz(request: GenerateRequest, client: GeminiClient):
             count=request.count, difficulty=request.difficulty,
             types_=request.types, course_context=request.course_context,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return GenerateResponse(questions=questions)
@@ -90,11 +84,6 @@ async def generate_quiz_from_pdf(
             types_=types or [QuestionType.MCQ],
             course_context=course_context,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
 
@@ -114,11 +103,6 @@ async def get_adaptive_next(request: AdaptiveNextRequest, client: GeminiClient):
             count=1, difficulty=next_diff,
             types_=request.types, course_context=request.course_context,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return AdaptiveNextResponse(question=questions[0], difficulty=next_diff)
@@ -133,11 +117,6 @@ async def grade_short_answer(request: GradeShortRequest, client: GeminiClient):
             rubric=request.rubric,
             student_answer=request.student_answer,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return GradeShortResponse(**result)

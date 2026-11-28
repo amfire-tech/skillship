@@ -17,6 +17,7 @@ import { API_BASE, getToken, apiFetch } from "@/lib/auth";
 import { asArray } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import ClassMultiSelect from "@/components/quiz/ClassMultiSelect";
+import { apiErrorMessage } from "@/lib/apiError";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 type Difficulty = "EASY" | "MEDIUM" | "HARD";
@@ -954,7 +955,7 @@ function AIGeneratorPanel({
 
   useEffect(() => { setDifficulty(defaultDifficulty); }, [defaultDifficulty]);
 
-  const canGenerate = useMemo(() => topic.trim().length > 1 && count >= 1 && count <= 30 && !loading, [topic, count, loading]);
+  const canGenerate = useMemo(() => topic.trim().length > 1 && count >= 1 && count <= 20 && !loading, [topic, count, loading]);
 
   const generate = useCallback(async () => {
     if (!canGenerate) return;
@@ -974,8 +975,7 @@ function AIGeneratorPanel({
         }),
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        toast(body?.detail ?? `Generation failed (${res.status})`, "error");
+        toast(await apiErrorMessage(res, "Generation failed"), "error");
         return;
       }
       const data = await res.json();
@@ -1052,7 +1052,7 @@ function AIGeneratorPanel({
             </select>
           </Field>
           <Field label="Count">
-            <input type="number" min={1} max={30} value={count} onChange={(e) => setCount(Math.max(1, Math.min(30, Number(e.target.value) || 10)))} className={inputCls} />
+            <input type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 10)))} className={inputCls} />
           </Field>
         </div>
 
