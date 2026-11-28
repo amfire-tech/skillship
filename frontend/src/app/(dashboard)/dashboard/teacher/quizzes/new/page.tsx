@@ -17,6 +17,7 @@ import { API_BASE, getToken } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
 import ClassMultiSelect from "@/components/quiz/ClassMultiSelect";
 import { QUIZ_SUBJECTS } from "@/lib/subjects";
+import { apiErrorMessage } from "@/lib/apiError";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 type Difficulty = "EASY" | "MEDIUM" | "HARD";
@@ -730,7 +731,7 @@ function AIGeneratorPanel({
   useEffect(() => { if (defaultSubject) setSubject(defaultSubject); }, [defaultSubject]);
 
   const canGenerate = useMemo(() => {
-    if (loading || count < 1 || count > 30) return false;
+    if (loading || count < 1 || count > 20) return false;
     // PDF: only the file + class are needed (subject is taken from Basic Info).
     // Topic: a subject must be chosen.
     if (mode === "pdf") return pdfFile !== null && grade !== "";
@@ -779,8 +780,7 @@ function AIGeneratorPanel({
         });
       }
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        toast(body?.detail ?? `Generation failed (${res.status})`, "error");
+        toast(await apiErrorMessage(res, "Generation failed"), "error");
         return;
       }
       const data = await res.json();
@@ -853,7 +853,7 @@ function AIGeneratorPanel({
                 </select>
               </Field>
               <Field label="Count">
-                <input type="number" min={1} max={30} value={count} onChange={(e) => setCount(Math.max(1, Math.min(30, Number(e.target.value) || 10)))} className={inputCls} />
+                <input type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 10)))} className={inputCls} />
               </Field>
             </div>
           </>
@@ -874,7 +874,7 @@ function AIGeneratorPanel({
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Count">
-                <input type="number" min={1} max={30} value={count} onChange={(e) => setCount(Math.max(1, Math.min(30, Number(e.target.value) || 10)))} className={inputCls} />
+                <input type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 10)))} className={inputCls} />
               </Field>
             </div>
           </>

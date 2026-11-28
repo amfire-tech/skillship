@@ -3,14 +3,12 @@ File:    ai-service/app/engines/question_gen.py
 Purpose: Generate MCQ/TF/SHORT questions using Gemini JSON mode.
 """
 
-import asyncio
 import logging
 import uuid
 from pathlib import Path
 from typing import Optional
 
 from google import genai
-from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.config import settings
@@ -24,15 +22,12 @@ _PROMPT_TEMPLATE = (
     Path(__file__).parent.parent / "prompts" / "question_gen.md"
 ).read_text(encoding="utf-8")
 
-# gemini-2.5-flash occasionally emits malformed/incomplete JSON even in JSON
-# mode (a stray missing delimiter, or fewer questions than asked), and the model
-# intermittently returns a transient 503 ("high demand"). Both clear on a
-# re-prompt, so we regenerate up to this many times before surfacing the error.
-# Hard errors (429 quota, 4xx) are NOT retried — re-prompting can't fix them.
+# Gemini occasionally emits malformed/incomplete JSON even in JSON mode (a stray
+# missing delimiter, or fewer questions than asked). That clears on a re-prompt,
+# so we regenerate up to this many times. Model overload/outage is NOT retried
+# here — utils.llm already walks the whole model chain inside the request's
+# time budget, and raises LLMUnavailable once nothing can answer.
 _MAX_GEN_ATTEMPTS = 3
-_RETRY_BACKOFF_SECONDS = 1.5
-# Gemini HTTP status codes worth retrying (transient server-side conditions).
-_RETRIABLE_API_CODES = {500, 503}
 
 
 def _build_prompt(topic, grade, count, difficulty, q_types, course_context) -> str:
@@ -189,35 +184,23 @@ async def generate(
 
     last_error: Exception | None = None
     for attempt in range(1, _MAX_GEN_ATTEMPTS + 1):
+        response = await generate_content(
+            client,
+            contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
         try:
-            response = await generate_content(
-                client,
-                contents=prompt,
-                config=types.GenerateContentConfig(response_mime_type="application/json"),
-            )
             questions = _parse(response.text, requested_count=count)
-        except genai_errors.APIError as exc:
-            # Only transient server-side errors are worth retrying; quota (429)
-            # and client errors are surfaced immediately so the caller sees them.
-            if exc.code not in _RETRIABLE_API_CODES or attempt == _MAX_GEN_ATTEMPTS:
-                raise
-            last_error = exc
-            logger.warning(
-                "question_gen Gemini %s (attempt %d/%d) on '%s' — retrying",
-                exc.code, attempt, _MAX_GEN_ATTEMPTS, topic,
-            )
-            await asyncio.sleep(_RETRY_BACKOFF_SECONDS * attempt)
-            continue
-        except ValueError as exc:
+        except (ValueError, KeyError, TypeError) as exc:
             # Malformed/short JSON — re-prompt rather than failing the request.
-            last_error = exc
+            last_error = ValueError(f"{type(exc).__name__}: {exc}")
             logger.warning(
-                "question_gen parse failed (attempt %d/%d) on '%s': %s",
-                attempt, _MAX_GEN_ATTEMPTS, topic, exc,
+                "question_gen parse failed (attempt %d/%d) on '%s': %s — raw start: %r",
+                attempt, _MAX_GEN_ATTEMPTS, topic, exc, (response.text or "")[:300],
             )
             continue
         logger.info("Generated %d questions on '%s' (%s)", len(questions), topic, difficulty.value)
         return questions
 
-    # Exhausted retries — surface the last error (router maps it to 502).
+    # Every attempt returned unusable JSON — router maps ValueError to 502.
     raise last_error if last_error is not None else ValueError("Question generation failed.")

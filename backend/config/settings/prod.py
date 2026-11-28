@@ -128,15 +128,20 @@ LEADS_NOTIFY_EMAIL = os.environ.get("LEADS_NOTIFY_EMAIL", "")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "apps.common.request_id.RequestIdFilter"},
+    },
     "formatters": {
         "plain": {
-            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+            # rid = X-Request-ID; grep it in backend AND ai-service logs.
+            "format": "%(asctime)s %(levelname)s [rid=%(request_id)s] %(name)s %(message)s",
         },
     },
     "handlers": {
         "stdout": {
             "class": "logging.StreamHandler",
             "formatter": "plain",
+            "filters": ["request_id"],
         },
     },
     "root": {

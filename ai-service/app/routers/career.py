@@ -4,7 +4,6 @@ Purpose: /career/ask + /career/college-finder — CareerPilot agents.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-from google.genai import errors as genai_errors
 
 from app.agents import career_pilot, career_planner, college_finder
 from app.deps import GeminiClient, verify_internal_key
@@ -35,11 +34,6 @@ async def ask_career_question(request: CareerAskRequest, client: GeminiClient):
             history=request.history,
             language=request.language,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return CareerAskResponse(**result)
@@ -56,11 +50,6 @@ async def find_colleges(request: CollegeFinderRequest, client: GeminiClient):
             grade=request.grade,
             board=request.board,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return CollegeFinderResponse(**result)
@@ -72,11 +61,6 @@ async def career_roadmap(request: CareerPlanRequest, client: GeminiClient):
         result = await career_planner.run_roadmap(
             client=client, student_context=request.student_context,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return CareerRoadmapResponse(**result)
@@ -88,11 +72,6 @@ async def career_recommendations(request: CareerPlanRequest, client: GeminiClien
         result = await career_planner.run_recommendations(
             client=client, student_context=request.student_context,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return CareerRecommendationsResponse(**result)
@@ -110,11 +89,6 @@ async def career_roadmap_detail(request: DetailedRoadmapRequest, client: GeminiC
             board=request.board,
             strengths=request.strengths,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return DetailedRoadmapResponse(**result)
@@ -133,11 +107,6 @@ async def career_checklist(request: ChecklistRequest, client: GeminiClient):
             needs_work=request.needs_work,
             days=request.days,
         )
-    except genai_errors.APIError as exc:
-        raise HTTPException(
-            status_code=exc.code or 502,
-            detail=f"Gemini API error: {exc.message}",
-        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=f"Invalid Gemini response: {exc}") from exc
     return ChecklistResponse(**result)

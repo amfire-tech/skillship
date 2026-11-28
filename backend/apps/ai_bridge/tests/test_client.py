@@ -127,3 +127,17 @@ class TestAiClientRetries:
         with pytest.raises(AiServiceUnavailable):
             AiClient().career_ask({})
         assert calls["n"] == 3
+
+    def test_read_timeout_is_not_retried(self, monkeypatch):
+        # A slow generation must not be re-sent: a second LLM run would push the
+        # request past gunicorn's 60 s worker timeout and surface as a bare 502.
+        calls = {"n": 0}
+
+        def handler(req: httpx.Request) -> httpx.Response:
+            calls["n"] += 1
+            raise httpx.ReadTimeout("slow", request=req)
+
+        _patch_client(monkeypatch, handler)
+        with pytest.raises(AiServiceUnavailable):
+            AiClient().generate_questions({"topic": "x"})
+        assert calls["n"] == 1
