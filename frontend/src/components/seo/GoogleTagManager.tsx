@@ -1,6 +1,6 @@
 /*
  * File:    frontend/src/components/seo/GoogleTagManager.tsx
- * Purpose: Google Tag Manager container (GTM-NT4S9MZF), loaded on every page
+ * Purpose: Google Tag Manager container (GTM-T3STJFTN), loaded on every page
  *          from the root layout. Google Ads conversion / remarketing tags are
  *          configured inside the GTM dashboard, not in this codebase.
  * Owner:   Pranav
@@ -8,7 +8,7 @@
 
 import Script from "next/script";
 
-export const GTM_ID = "GTM-NT4S9MZF";
+export const GTM_ID = "GTM-T3STJFTN";
 
 /** Loader script — render once inside <body> of the root layout. */
 export function GoogleTagManager() {
