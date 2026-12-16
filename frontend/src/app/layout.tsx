@@ -6,6 +6,10 @@ import { QueryProvider } from "@/providers/QueryProvider";
 import { LanguageProvider } from "@/providers/LanguageProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { OrganizationJsonLd } from "@/components/seo/OrganizationJsonLd";
+import {
+  GoogleTagManager,
+  GoogleTagManagerNoScript,
+} from "@/components/seo/GoogleTagManager";
 import { siteConfig } from "@/config/site";
 
 const inter = Inter({
@@ -56,6 +60,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans`}>
+        <GoogleTagManagerNoScript />
+        <GoogleTagManager />
         <OrganizationJsonLd />
         <a
           href="#main-content"
