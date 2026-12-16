@@ -52,7 +52,15 @@ def _notify_owner(lead: DemoRequest) -> None:
     slot_display = lead.get_preferred_time_slot_display() if lead.preferred_time_slot else "—"
     date_display = lead.preferred_date.isoformat() if lead.preferred_date else "—"
 
-    subject = f"[Skillship] New demo request — {lead.school_name}"
+    if lead.gclid or lead.gbraid or lead.wbraid:
+        source_display = f"Google Ads ({lead.utm_term or 'keyword not passed'})"
+    elif lead.utm_source:
+        source_display = f"{lead.utm_source} / {lead.utm_medium or '—'}"
+    else:
+        source_display = "Website"
+    page_tag = " [Google Ads]" if source_display.startswith("Google Ads") else ""
+
+    subject = f"[Skillship]{page_tag} New demo request — {lead.school_name} — call within 1 hour"
     body = (
         f"A new school just booked a Skillship walkthrough.\n\n"
         f"School:      {lead.school_name}\n"
@@ -60,8 +68,11 @@ def _notify_owner(lead: DemoRequest) -> None:
         f"City:        {lead.city}\n"
         f"Students:    {lead.get_student_range_display()}\n"
         f"Board:       {lead.school_board or '—'}\n"
+        f"Role:        {lead.get_role_display() or '—'}\n"
         f"Phone:       {lead.phone_number}\n"
-        f"Email:       {lead.email_address}\n\n"
+        f"WhatsApp OK: {'yes' if lead.whatsapp_opt_in else 'no'}\n"
+        f"Email:       {lead.email_address or '—'}\n\n"
+        f"Source:      {source_display}\n\n"
         f"Preferred:   {date_display} at {slot_display}\n\n"
         f"Triage in Django admin:  /admin/leads/demorequest/{lead.id}/change/\n"
         f"Lead id: {lead.id}\n"
