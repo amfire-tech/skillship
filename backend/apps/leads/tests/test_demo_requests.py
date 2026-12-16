@@ -129,7 +129,7 @@ class TestAdsLandingPage:
         assert lead.gclid == ""
 
     def test_unknown_role_is_rejected(self, api_client: APIClient):
-        response = api_client.post(LIST_URL, _valid_payload(role="parent"), format="json")
+        response = api_client.post(LIST_URL, _valid_payload(role="parent-student"), format="json")
         assert response.status_code == 400
         assert "role" in response.data
         assert DemoRequest.objects.count() == 0

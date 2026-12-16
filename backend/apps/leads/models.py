@@ -30,12 +30,13 @@ class DemoRequest(TimeStampedModel):
 
     class Role(models.TextChoices):
         # Who filled the form. Asked on the ads landing page so sales can see
-        # lead quality on day one. Parents / students are filtered out on the
-        # page itself and never reach this table.
+        # lead quality on day one. The page speaks only to school decision
+        # makers; "other" covers coordinators and anyone else at the school.
         PRINCIPAL = "principal", "Principal"
         OWNER_TRUSTEE = "owner-trustee", "Owner / Trustee"
         DIRECTOR = "director", "Director"
         TEACHER = "teacher", "Teacher / Coordinator"
+        OTHER = "other", "Other"
 
     class TimeSlot(models.TextChoices):
         # Fixed offering — Asia/Kolkata business hours. Matches the slots

@@ -3,11 +3,13 @@
  * Purpose: Copy and settings for the Google Ads landing page /lp/school-lab.
  * Owner:   Navanish
  *
- * Every claim here was checked against Skillship's own sales files or
+ * Written for one reader: a principal or school owner who just searched for a
+ * lab. Every claim here was checked against Skillship's own sales files or
  * approved by Skillship. Change claims only after Skillship approves:
  *   - No prices and never "free" (the demo is charged; the call explains it).
  *   - Never "CBSE-approved" (CBSE approves no vendor).
  *   - "India's only PCB Manufacturing Lab in schools" always with its basis line.
+ *   - Lab count is "11 labs" (Skillship's decision, 16 Dec 2026).
  *   - Upcoming app features always carry a star.
  */
 
@@ -29,78 +31,132 @@ export const CONTACT = {
   callbackPromise: "within 1 hour (7 am to 10 pm)",
 };
 
-export const HERO: Record<Variant, { headline: string; sub: string }> = {
+/**
+ * The headline repeats what the principal searched. Ad group
+ * "CBSE Composite Skill Lab" → ?v=skill-lab; ad group "Robotics, AI and STEM
+ * lab" → ?v=lab. Keep both in step with the ad headlines.
+ */
+export const HERO: Record<
+  Variant,
+  { eyebrow: string; lead: string; accent: string; tail: string; sub: string }
+> = {
   "skill-lab": {
-    headline: "Your CBSE Composite Skill Lab, set up and run for you",
-    sub: "CBSE: every affiliated school needs a Composite Skill Lab by 22 Aug 2027. We install the lab, place a trained Skillship trainer on your campus and run the classes.",
+    eyebrow: "For CBSE principals and school owners",
+    lead: "Your CBSE Composite Skill Lab,",
+    accent: "set up and run",
+    tail: " for you.",
+    sub: "Every CBSE school needs one by 22 Aug 2027. We set up 11 labs in your school, place a trained trainer on your campus and run the classes.",
   },
   lab: {
-    headline: "A complete robotics and STEM lab for your school, run by our trainer",
-    sub: "AI, robotics, drones, coding and 3D printing in one lab. We install it, place a trained Skillship trainer on your campus and run the classes.",
+    eyebrow: "For principals and school owners",
+    lead: "An AI and robotics lab for your school,",
+    accent: "set up and run",
+    tail: " by us.",
+    sub: "11 labs in one room, from robotics and drones to India's only PCB lab for schools. We set it up, place a trained trainer on your campus and run the classes.",
   },
 };
 
-export const PROOF_CHIPS = ["100+ schools", "50,000+ students", "Trainer on campus"];
+export const STATS = [
+  { value: "100+", label: "schools" },
+  { value: "50,000+", label: "students" },
+  { value: "11", label: "labs in one room" },
+];
 
-export const GETS = [
+/** What the lab does for the school, not only for students. */
+export const SCHOOL_GAINS = [
   {
-    title: "The lab",
-    body: "AI, robotics, drones, space tech, coding, electronics and 3D printing, set up in your school.",
+    icon: "school",
+    title: "A reason parents choose you",
+    body: "Drones, robots, a humanoid and a telescope that parents see on your campus tour and in your admission ads.",
   },
   {
-    title: "The trainer",
-    body: "A trained Skillship trainer on your campus runs the lab classes.",
+    icon: "check",
+    title: "CBSE Composite Skill Lab, done",
+    body: "Ready for the 22 Aug 2027 deadline, with the curriculum to run it.",
   },
   {
-    title: "The curriculum",
-    body: "Class-wise lessons and projects, with Code4AI for coding practice.",
+    icon: "users",
+    title: "No extra load on your teachers",
+    body: "Our trained trainer teaches the lab classes on your campus. Your staff only add them to the timetable.",
   },
   {
-    title: "Upkeep and support",
-    body: "Maintenance, 24x7 support and training for your teachers.",
+    icon: "chart",
+    title: "You see every class",
+    body: "Class and student tracking for the principal and management, on your phone.",
+  },
+  {
+    icon: "wrench",
+    title: "We look after the lab",
+    body: "Maintenance, 24x7 support and training for your teachers are part of the plan.",
+  },
+  {
+    icon: "compass",
+    title: "Students build real things",
+    body: "Real projects every week, plus AI Career Copilot to help each student plan a career.",
   },
 ];
 
-export const PCB_STEPS = ["Explore", "Plan", "Design", "Fabricate", "Assemble", "Test"];
+/**
+ * The 11 labs: the Phase II and III stations from Skillship's phase comparison
+ * chart (decision of 16 Dec 2026, same list as the brochure). Kits (NeoBot,
+ * IoT sensors, Code4AI) are mentioned separately, not counted as labs.
+ */
+export const LABS = [
+  { name: "Drone Technology Lab", icon: "drone" },
+  { name: "Aeromodelling Lab", icon: "plane" },
+  { name: "3D Printing & Prototyping Lab", icon: "box" },
+  { name: "Space Technology Lab", icon: "rocket" },
+  { name: "AR / VR Learning Lab", icon: "glasses" },
+  { name: "AI Humanoid Robot Lab", icon: "humanoid" },
+  { name: "Robotic Hand Lab", icon: "hand" },
+  { name: "Robotics & Soccer Arena", icon: "trophy" },
+  { name: "Soldering & Electronics Station", icon: "zap" },
+  { name: "Innovation Tools Station", icon: "wrench" },
+  { name: "PCB Manufacturing Lab", icon: "circuit", only: true },
+];
 
-export const APP_TILES = [
-  { who: "Management", body: "Class and student tracking", upcoming: false },
-  { who: "Teachers", body: "AI quiz generator", upcoming: false },
-  { who: "Students", body: "Code4AI projects and an AI tutor at home", upcoming: false },
-  { who: "Parents", body: "A report of what their child built", upcoming: true },
+export const PCB_FACTS = [
+  { value: "19", label: "projects" },
+  { value: "6", label: "steps, design to test" },
+  { value: "10", label: "sensor kits" },
+];
+
+/** Typical school lab vendor vs Skillship, from our competitor research (Dec 2026). */
+export const COMPARE = [
+  { row: "Who teaches the classes", them: "Your teachers, after a short training", us: "Our trained trainer, on your campus" },
+  { row: "How you pay", them: "Buy the equipment upfront", us: "One monthly fee per student" },
+  { row: "Repairs and upkeep", them: "Extra cost, often a yearly contract", us: "Included" },
+  { row: "School app", them: "Not included", us: "Tracking for management, quizzes for teachers, projects for students" },
+  { row: "PCB Manufacturing Lab", them: "Not offered", us: "Included in the Premium lab" },
 ];
 
 export const STEPS = [
-  { title: "Book a demo.", body: `We call you ${CONTACT.callbackPromise}.` },
-  { title: "Demo", body: "of the lab and the programme for you and your team." },
-  { title: "Plan and agreement", body: "for your room and your timetable." },
-  { title: "Lab installed, trainer placed,", body: "classes start." },
+  { title: "Book a demo", body: `We call you ${CONTACT.callbackPromise}.` },
+  { title: "See the lab", body: "A demo of the lab and the programme for you and your team." },
+  { title: "Your plan", body: "A written plan and quote for your rooms and timetable." },
+  { title: "Classes start", body: "We install the lab, place the trainer and start teaching." },
 ];
 
 export const FAQ = [
   {
-    q: "Do we need our own teachers for the lab?",
+    q: "Does it meet CBSE's Composite Skill Lab requirement?",
+    a: "Yes. A Skillship lab meets the requirement in CBSE circular Skill-75/2024, and we run it for you. We walk you through it in the demo.",
+  },
+  {
+    q: "Do we need to hire a teacher for the lab?",
     a: "No. A trained Skillship trainer runs the lab classes on your campus. We also train your teachers so they can support the programme.",
+  },
+  {
+    q: "How is it paid for?",
+    a: "A monthly fee per student, with the lab, trainer, curriculum and upkeep in one plan. You get a written plan and quote after the demo.",
   },
   {
     q: "How much space does the lab need?",
     a: "We look at your rooms during the demo and plan the lab around the space you have.",
   },
   {
-    q: "How is it paid for?",
-    a: "A monthly fee per student. You get a written plan and quote after the demo.",
-  },
-  {
     q: "Which boards and classes is it for?",
     a: "CBSE, ICSE and state-board schools, from Class 1 to Class 12.",
-  },
-  {
-    q: "Does it meet CBSE's Composite Skill Lab requirement?",
-    a: "Yes. A Skillship lab meets the requirement in CBSE circular Skill-75/2024, and we run it for you. We walk you through it in the demo.",
-  },
-  {
-    q: "What happens in the demo?",
-    a: "We show you the lab, the kits and the programme, and answer your questions. Our team explains the details when we call you.",
   },
 ];
 
@@ -116,30 +172,14 @@ export const CITIES = [
   "Jamshedpur",
   "Agra",
   "Pune",
-  "Other",
+  "Other city",
 ];
 
 export const ROLES = [
   { value: "principal", label: "Principal" },
   { value: "owner-trustee", label: "Owner / Trustee" },
   { value: "director", label: "Director" },
-  { value: "teacher", label: "Teacher / Coordinator" },
-  { value: "parent-student", label: "Parent / Student" },
-];
-
-export const BOARDS = [
-  { value: "cbse", label: "CBSE" },
-  { value: "icse", label: "ICSE" },
-  { value: "state-board", label: "State board" },
   { value: "other", label: "Other" },
-];
-
-export const SIZES = [
-  { value: "up-to-250", label: "Up to 250" },
-  { value: "251-500", label: "251–500" },
-  { value: "501-1000", label: "501–1,000" },
-  { value: "1000-plus", label: "1,000+" },
-  { value: "group-3-plus", label: "Group of 3+ schools" },
 ];
 
 /** School logos already shown on skillship.in (Skillship approved logo use). */
@@ -152,4 +192,25 @@ export const LOGOS = [
   "/schools/logo-06.webp",
   "/schools/logo-07.webp",
   "/schools/logo-08.webp",
+  "/schools/logo-09.webp",
+  "/schools/logo-10.webp",
+  "/schools/logo-11.webp",
+  "/schools/logo-12.webp",
 ];
+
+/**
+ * Videos: set a src (a file under /public/lp/) once Skillship sends them.
+ * Each section stays hidden while its src is empty.
+ */
+export const VIDEOS = {
+  // IMG_7932 reel (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
+  // "lab setup, dedicated instructors, AI enabled software". 97 MB → 5.5 MB.
+  lab: { src: "/lp/csl-reel.mp4", poster: "/lp/csl-reel-poster.webp", title: "Watch · 80 seconds" },
+  founder: { src: "", poster: "", title: "A word from our founder" },
+};
+
+/**
+ * Principal testimonials: add only real quotes with Skillship's permission
+ * (name, role, school, city). The section stays hidden while this is empty.
+ */
+export const TESTIMONIALS: { quote: string; name: string; role: string; school: string }[] = [];

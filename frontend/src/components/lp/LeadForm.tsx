@@ -2,38 +2,28 @@
 
 /*
  * File:    frontend/src/components/lp/LeadForm.tsx
- * Purpose: Two-step demo form for the Google Ads landing page, plus the
+ * Purpose: The short demo form on the Google Ads landing page, and the
  *          thank-you screen that replaces it after a successful submit.
  * Owner:   Navanish
  *
- * Step 1 is three taps (role, board, size): cheap to start, and it tells
- * sales who the lead is. Step 2 asks for 4 required fields.
+ * One step: one tap (role) and four fields (name, mobile, school, city).
+ * Every field we drop brings more leads; the caller asks the rest.
  *
  * Tracking contract (Google Tag Manager container GTM-NT4S9MZF):
  *   - `generate_lead` fires ONCE per saved lead, only after the backend
  *     returns 201. GTM's "Ads conversion - Demo request" tag listens for it.
- *     It carries user_data (phone, email) for enhanced conversions.
- *   - `lead_filtered` fires when a parent / student picks their role. They
- *     are shown another page and never counted as a lead.
+ *     It carries user_data (phone) for enhanced conversions.
+ *   - `lead_form_start` fires on the first interaction, so we can measure
+ *     how many people start the form but don't send it.
  */
 
-import { FormEvent, useEffect, useState } from "react";
-import { BOARDS, CITIES, CONTACT, ROLES, SIZES, type Variant } from "./content";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { CITIES, CONTACT, ROLES, type Variant } from "./content";
 import { captureAttribution, pushDataLayer, type Attribution } from "./attribution";
 
-type Step = 1 | 2 | "done";
+type Fields = { role: string; name: string; phone: string; school: string; city: string; website: string };
 
-type Fields = {
-  name: string;
-  phone: string;
-  school: string;
-  city: string;
-  email: string;
-  whatsapp: boolean;
-  website: string; // honeypot: real people never see or fill it
-};
-
-const EMPTY: Fields = { name: "", phone: "", school: "", city: "", email: "", whatsapp: false, website: "" };
+const EMPTY: Fields = { role: "", name: "", phone: "", school: "", city: "", website: "" };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
@@ -42,150 +32,60 @@ function cleanPhone(raw: string) {
   return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
 }
 
-function ChipGroup({
-  label,
-  name,
-  options,
-  value,
-  onChange,
-  error,
-}: {
-  label: string;
-  name: string;
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
-}) {
+const inputBase =
+  "h-[52px] w-full rounded-xl border-2 bg-[#fff] px-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:border-[#0F1419] focus:outline-none";
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  if (!text) return null;
   return (
-    <fieldset className="mt-4">
-      <legend className="mb-2 text-[15px] font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => {
-          const on = value === o.value;
-          return (
-            <label
-              key={o.value}
-              className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full border-2 px-4 text-[15px] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0F1419] ${
-                on ? "border-[#2EB6B5] bg-[#2EB6B5] text-[#0F1419]" : "border-[#c9c2b4] bg-[#fff] text-[#0F1419] hover:border-[#0F1419]"
-              }`}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={o.value}
-                checked={on}
-                onChange={() => onChange(o.value)}
-                className="sr-only"
-              />
-              {o.label}
-            </label>
-          );
-        })}
-      </div>
-      {error && <p className="mt-1.5 text-sm font-medium text-[#b42318]">{error}</p>}
-    </fieldset>
+    <p id={id} className="mt-1.5 text-sm font-medium text-[#b42318]">
+      {text}
+    </p>
   );
 }
 
-function TextField({
-  id,
-  label,
-  optional,
-  error,
-  ...rest
-}: {
-  id: string;
-  label: string;
-  optional?: boolean;
-  error?: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div className="mt-4">
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">
-        {label} {optional && <span className="font-normal text-[#4A5560]">(optional)</span>}
-      </label>
-      <input
-        id={id}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={`h-[52px] w-full rounded-xl border-2 bg-[#fff] px-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:border-[#0F1419] focus:outline-none ${
-          error ? "border-[#b42318]" : "border-[#c9c2b4]"
-        }`}
-        {...rest}
-      />
-      {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-[#b42318]">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function LeadForm({ variant }: { variant: Variant }) {
-  const [step, setStep] = useState<Step>(1);
-  const [role, setRole] = useState("");
-  const [board, setBoard] = useState("");
-  const [size, setSize] = useState("");
+export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPrefix?: string }) {
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState(false);
+  const [done, setDone] = useState(false);
   const [attribution, setAttribution] = useState<Attribution>({});
+  const started = useRef(false);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setAttribution(captureAttribution());
   }, []);
 
-  const isNonBuyer = role === "parent-student";
-
-  function pickRole(v: string) {
-    setRole(v);
-    setErrors((e) => ({ ...e, role: "" }));
-    if (v === "parent-student") pushDataLayer({ event: "lead_filtered", lead_role: v, form_variant: variant });
-  }
-
-  function next() {
-    const e: Record<string, string> = {};
-    if (!role) e.role = "Please choose who you are.";
-    if (!board) e.board = "Please choose your board.";
-    if (!size) e.size = "Please choose your school size.";
-    setErrors(e);
-    if (Object.keys(e).length === 0 && !isNonBuyer) {
-      setStep(2);
-      pushDataLayer({ event: "lead_form_step2", form_variant: variant });
-      // Bring the start of step 2 into view and put the cursor in the first field.
-      requestAnimationFrame(() => {
-        document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        document.getElementById("lp-name")?.focus({ preventScroll: true });
-      });
-    }
-  }
-
   function set<K extends keyof Fields>(key: K, value: Fields[K]) {
+    if (!started.current) {
+      started.current = true;
+      pushDataLayer({ event: "lead_form_start", form_variant: variant, form_position: idPrefix });
+    }
     setFields((f) => ({ ...f, [key]: value }));
-    if (errors[key]) setErrors((e) => ({ ...e, [key]: "" }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (fields.website) return; // bot filled the hidden field
+    if (fields.website) return; // a bot filled the hidden field
 
     const phone = cleanPhone(fields.phone);
-    const e: Record<string, string> = {};
+    const e: Partial<Record<keyof Fields, string>> = {};
+    if (!fields.role) e.role = "Please choose your role.";
     if (fields.name.trim().length < 2) e.name = "Please enter your name.";
     if (!/^[6-9]\d{9}$/.test(phone)) e.phone = "Please enter a 10-digit mobile number.";
     if (fields.school.trim().length < 2) e.school = "Please enter your school's name.";
     if (!fields.city) e.city = "Please choose your city.";
-    if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()))
-      e.email = "Please check this email address, or leave it empty.";
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    if (Object.keys(e).length > 0) {
+      document.getElementById(`${idPrefix}-${Object.keys(e)[0]}`)?.focus();
+      return;
+    }
 
     setSending(true);
     setServerError(false);
-    const email = fields.email.trim().toLowerCase();
     try {
       const res = await fetch(`${API_BASE}/demo-requests/`, {
         method: "POST",
@@ -195,11 +95,11 @@ export function LeadForm({ variant }: { variant: Variant }) {
           phoneNumber: `+91${phone}`,
           schoolName: fields.school.trim(),
           city: fields.city,
-          emailAddress: email,
-          studentRange: size,
-          schoolBoard: board,
-          role,
-          whatsappOptIn: fields.whatsapp,
+          // School size is not asked on this page (fewer fields, more leads);
+          // the caller confirms it. Stored as the most common band.
+          studentRange: "501-1000",
+          role: fields.role,
+          schoolBoard: variant === "skill-lab" ? "cbse" : "",
           gclid: attribution.gclid ?? "",
           gbraid: attribution.gbraid ?? "",
           wbraid: attribution.wbraid ?? "",
@@ -223,16 +123,13 @@ export function LeadForm({ variant }: { variant: Variant }) {
           event: "generate_lead",
           lead_id: lead.id,
           form_variant: variant,
-          lead_role: role,
-          lead_board: board,
-          user_data: {
-            phone_number: `+91${phone}`,
-            ...(email ? { email } : {}),
-          },
+          form_position: idPrefix,
+          lead_role: fields.role,
+          user_data: { phone_number: `+91${phone}` },
         });
       }
-      setStep("done");
-      document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setDone(true);
+      requestAnimationFrame(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } catch {
       setServerError(true);
     } finally {
@@ -240,20 +137,26 @@ export function LeadForm({ variant }: { variant: Variant }) {
     }
   }
 
-  if (step === "done") {
+  const id = (k: string) => `${idPrefix}-${k}`;
+
+  if (done) {
     return (
-      <div className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-5 shadow-[0_2px_16px_rgba(15,20,25,0.08)] sm:p-6" role="status">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2EB6B5] text-[#0F1419]" aria-hidden>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <div ref={boxRef} className="rounded-2xl bg-[#fff] p-6 text-[#0F1419] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]" role="status">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2EB6B5]" aria-hidden>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1419" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 6 9 17l-5-5" />
           </svg>
         </div>
-        <h2 className="mt-4 text-2xl font-extrabold leading-tight">Thank you, {fields.name.trim().split(" ")[0]}.</h2>
+        <h2 className="mt-4 [font-family:var(--lp-display)] text-[26px] font-extrabold leading-tight">
+          Thank you, {fields.name.trim().split(" ")[0]}.
+        </h2>
         <p className="mt-2 text-[17px] leading-relaxed">
           We&apos;ll call you on <b>+91 {cleanPhone(fields.phone)}</b> {CONTACT.callbackPromise} to fix a time for your demo.
         </p>
-        <p className="mt-4 text-[15px] font-semibold">Save our number so you know it&apos;s us:</p>
-        <p className="text-xl font-extrabold">{CONTACT.phoneDisplay}</p>
+        <div className="mt-5 rounded-xl bg-[#FAF4E6] p-4">
+          <p className="text-[15px] font-semibold">Save our number so you know it&apos;s us</p>
+          <p className="mt-1 [font-family:var(--lp-display)] text-2xl font-extrabold">{CONTACT.phoneDisplay}</p>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <a href={CONTACT.phoneHref} className="flex h-[52px] items-center justify-center rounded-xl border-2 border-[#0F1419] font-bold">
             Call us now
@@ -262,118 +165,117 @@ export function LeadForm({ variant }: { variant: Variant }) {
             WhatsApp
           </a>
         </div>
-        <ol className="mt-5 space-y-1 border-t border-[#e6dfd0] pt-4 text-[15px] text-[#4A5560]">
-          <li>1. We call you and understand your school.</li>
-          <li>2. We fix a time for your demo.</li>
-          <li>3. You get a written plan for your school.</li>
-        </ol>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={step === 2 ? submit : (e) => { e.preventDefault(); next(); }}
-      noValidate
-      className="relative rounded-2xl border border-[#e6dfd0] bg-[#fff] p-5 shadow-[0_2px_16px_rgba(15,20,25,0.08)] sm:p-6"
-      aria-labelledby="form-title"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="form-title" className="text-xl font-extrabold leading-tight">Book a demo for your school</h2>
-        <span className="shrink-0 text-sm font-medium text-[#4A5560]">Step {step} of 2</span>
-      </div>
+    <div ref={boxRef}>
+      <form
+        onSubmit={submit}
+        noValidate
+        className="relative rounded-2xl bg-[#fff] p-5 text-[#0F1419] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)] sm:p-6"
+        aria-labelledby={id("title")}
+      >
+        <h2 id={id("title")} className="[font-family:var(--lp-display)] text-[22px] font-extrabold leading-tight">
+          Book a demo for your school
+        </h2>
+        <p className="mt-1 text-[15px] text-[#4A5560]">Takes 20 seconds. We call you {CONTACT.callbackPromise}.</p>
 
-      {step === 1 && (
-        <>
-          <ChipGroup label="You are the" name="role" options={ROLES} value={role} onChange={pickRole} error={errors.role} />
-          {isNonBuyer ? (
-            <div className="mt-4 rounded-xl bg-[#FAF4E6] p-4 text-[15px] leading-relaxed">
-              This page is for schools. For classes and workshops for your child, please see{" "}
-              <a href="/workshops" className="font-semibold underline underline-offset-2">our workshops</a>.
-            </div>
-          ) : (
-            <>
-              <ChipGroup label="Board" name="board" options={BOARDS} value={board} onChange={(v) => { setBoard(v); setErrors((e) => ({ ...e, board: "" })); }} error={errors.board} />
-              <ChipGroup label="Students" name="size" options={SIZES} value={size} onChange={(v) => { setSize(v); setErrors((e) => ({ ...e, size: "" })); }} error={errors.size} />
-              <button type="submit" className="mt-5 h-[52px] w-full rounded-xl bg-[#F39C32] text-[17px] font-extrabold text-[#0F1419] hover:bg-[#e58b1f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]">
-                Next
-              </button>
-            </>
-          )}
-        </>
-      )}
-
-      {step === 2 && (
-        <>
-          <TextField id="lp-name" label="Your name" autoComplete="name" value={fields.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
-          <div className="mt-4">
-            <label htmlFor="lp-phone" className="mb-1.5 block text-[15px] font-semibold">Mobile number</label>
-            <div className={`flex h-[52px] items-center rounded-xl border-2 bg-[#fff] focus-within:border-[#0F1419] ${errors.phone ? "border-[#b42318]" : "border-[#c9c2b4]"}`}>
-              <span className="pl-4 pr-2 text-base font-semibold text-[#4A5560]" aria-hidden>+91</span>
-              <input
-                id="lp-phone"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="98765 43210"
-                maxLength={14}
-                aria-invalid={Boolean(errors.phone)}
-                aria-describedby={errors.phone ? "lp-phone-error" : undefined}
-                value={fields.phone}
-                onChange={(e) => set("phone", e.target.value)}
-                className="h-full w-full rounded-r-xl bg-transparent pr-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:outline-none"
-              />
-            </div>
-            {errors.phone && <p id="lp-phone-error" className="mt-1.5 text-sm font-medium text-[#b42318]">{errors.phone}</p>}
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-[15px] font-semibold">I am the</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {ROLES.map((r, i) => {
+              const on = fields.role === r.value;
+              return (
+                <label
+                  key={r.value}
+                  className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-[15px] font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0F1419] ${
+                    on ? "border-[#0F1419] bg-[#0F1419] text-[#fff]" : "border-[#d9d2c3] bg-[#fff] hover:border-[#0F1419]"
+                  }`}
+                >
+                  <input
+                    id={i === 0 ? id("role") : undefined}
+                    type="radio"
+                    name={id("role")}
+                    value={r.value}
+                    checked={on}
+                    onChange={() => set("role", r.value)}
+                    className="sr-only"
+                  />
+                  {r.label}
+                </label>
+              );
+            })}
           </div>
-          <TextField id="lp-school" label="School name" autoComplete="organization" value={fields.school} onChange={(e) => set("school", e.target.value)} error={errors.school} />
-          <div className="mt-4">
-            <label htmlFor="lp-city" className="mb-1.5 block text-[15px] font-semibold">City</label>
-            <select
-              id="lp-city"
-              value={fields.city}
-              onChange={(e) => set("city", e.target.value)}
-              aria-invalid={Boolean(errors.city)}
-              className={`h-[52px] w-full rounded-xl border-2 bg-[#fff] px-3 text-base text-[#0F1419] focus:border-[#0F1419] focus:outline-none ${errors.city ? "border-[#b42318]" : "border-[#c9c2b4]"}`}
-            >
-              <option value="">Choose your city</option>
+          <FieldError id={id("role-error")} text={errors.role} />
+        </fieldset>
+
+        <div className="mt-4">
+          <label htmlFor={id("name")} className="mb-1.5 block text-[15px] font-semibold">Your name</label>
+          <input id={id("name")} autoComplete="name" value={fields.name} onChange={(e) => set("name", e.target.value)} aria-invalid={Boolean(errors.name)} className={`${inputBase} ${errors.name ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
+          <FieldError id={id("name-error")} text={errors.name} />
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor={id("phone")} className="mb-1.5 block text-[15px] font-semibold">Mobile number</label>
+          <div className={`flex h-[52px] items-center rounded-xl border-2 bg-[#fff] focus-within:border-[#0F1419] ${errors.phone ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
+            <span className="pl-4 pr-2 text-base font-semibold text-[#4A5560]" aria-hidden>+91</span>
+            <input
+              id={id("phone")}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="98765 43210"
+              maxLength={14}
+              aria-invalid={Boolean(errors.phone)}
+              value={fields.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              className="h-full w-full rounded-r-xl bg-transparent pr-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:outline-none"
+            />
+          </div>
+          <FieldError id={id("phone-error")} text={errors.phone} />
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+          <div>
+            <label htmlFor={id("school")} className="mb-1.5 block text-[15px] font-semibold">School name</label>
+            <input id={id("school")} autoComplete="organization" value={fields.school} onChange={(e) => set("school", e.target.value)} aria-invalid={Boolean(errors.school)} className={`${inputBase} ${errors.school ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
+            <FieldError id={id("school-error")} text={errors.school} />
+          </div>
+          <div>
+            <label htmlFor={id("city")} className="mb-1.5 block text-[15px] font-semibold">City</label>
+            <select id={id("city")} value={fields.city} onChange={(e) => set("city", e.target.value)} aria-invalid={Boolean(errors.city)} className={`${inputBase} px-3 ${errors.city ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
+              <option value="">Choose</option>
               {CITIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
-            {errors.city && <p className="mt-1.5 text-sm font-medium text-[#b42318]">{errors.city}</p>}
+            <FieldError id={id("city-error")} text={errors.city} />
           </div>
-          <TextField id="lp-email" label="Email" optional type="email" autoComplete="email" inputMode="email" value={fields.email} onChange={(e) => set("email", e.target.value)} error={errors.email} />
+        </div>
 
-          {/* Honeypot: hidden from people and screen readers; bots fill it. */}
-          <div aria-hidden className="absolute left-[-9999px] h-px w-px overflow-hidden">
-            <label htmlFor="lp-website">Website</label>
-            <input id="lp-website" tabIndex={-1} autoComplete="off" value={fields.website} onChange={(e) => set("website", e.target.value)} />
+        {/* Honeypot: hidden from people and screen readers; bots fill it. */}
+        <div aria-hidden className="absolute left-[-9999px] h-px w-px overflow-hidden">
+          <input tabIndex={-1} autoComplete="off" value={fields.website} onChange={(e) => set("website", e.target.value)} />
+        </div>
+
+        {serverError && (
+          <div className="mt-4 rounded-xl bg-[#fdecea] p-4 text-[15px] leading-relaxed" role="alert">
+            Sorry, we couldn&apos;t send your request. Please try again, or call us on{" "}
+            <a href={CONTACT.phoneHref} className="font-semibold underline">{CONTACT.phoneDisplay}</a>.
           </div>
+        )}
 
-          <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 text-[15px] leading-snug">
-            <input type="checkbox" checked={fields.whatsapp} onChange={(e) => set("whatsapp", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#2EB6B5]" />
-            You can message me on WhatsApp about the demo.
-          </label>
-
-          {serverError && (
-            <div className="mt-4 rounded-xl bg-[#fdecea] p-4 text-[15px] leading-relaxed text-[#0F1419]" role="alert">
-              Sorry, we couldn&apos;t send your request. Please try again, or call us on{" "}
-              <a href={CONTACT.phoneHref} className="font-semibold underline">{CONTACT.phoneDisplay}</a>.
-            </div>
-          )}
-
-          <button type="submit" disabled={sending} className="mt-5 h-[52px] w-full rounded-xl bg-[#F39C32] text-[17px] font-extrabold text-[#0F1419] hover:bg-[#e58b1f] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]">
-            {sending ? "Sending…" : "Book my demo"}
-          </button>
-          <p className="mt-3 text-center text-sm text-[#4A5560]">
-            We&apos;ll call you {CONTACT.callbackPromise}. Your details stay with Skillship.
-          </p>
-          <button type="button" onClick={() => setStep(1)} className="mt-2 w-full py-2 text-sm font-semibold text-[#4A5560] underline underline-offset-2">
-            Back
-          </button>
-        </>
-      )}
-    </form>
+        <button
+          type="submit"
+          disabled={sending}
+          className="mt-5 flex h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#F39C32] text-[18px] font-extrabold text-[#0F1419] shadow-[0_8px_20px_-8px_rgba(243,156,50,0.8)] transition-colors hover:bg-[#e58b1f] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]"
+        >
+          {sending ? "Sending…" : <>Book my demo <span aria-hidden>→</span></>}
+        </button>
+        <p className="mt-3 text-center text-[13px] text-[#4A5560]">Your details stay with Skillship. No spam.</p>
+      </form>
+    </div>
   );
 }
