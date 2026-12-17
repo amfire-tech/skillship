@@ -175,7 +175,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Image src="/brand/skillship-lockup-on-dark.svg" alt="Skillship" width={132} height={32} priority className="h-8 w-auto" />
           <div className="flex gap-2">
-            <WhatsAppFirst className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#ffffff33] px-4 text-sm font-bold text-[#fff]" />
+            <WhatsAppFirst className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-sm font-extrabold text-[#0F1419] shadow-[0_0_0_3px_rgba(37,211,102,0.25)] transition-colors hover:bg-[#1ebe5a]" />
             <a href="#book" className="hidden h-10 items-center rounded-full bg-[#F39C32] px-4 text-sm font-extrabold text-[#0F1419] sm:inline-flex">
               Book a demo
             </a>
