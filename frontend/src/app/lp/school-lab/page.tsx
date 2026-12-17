@@ -5,15 +5,22 @@
  *          /lp/school-lab?v=lab        → "Robotics, AI and STEM lab" ad group (default)
  * Owner:   Navanish
  *
- * One page, one reader, one action: a principal or school owner asks for a
- * demo. Outside the (public) route group on purpose, so there is no site menu,
- * footer or chat widget: every extra link is a way out. Hidden from search
- * engines; it exists only for paid traffic.
+ * One page, one reader, one action: a principal or school owner books a demo
+ * (or WhatsApps us). Outside the (public) route group on purpose: no site
+ * menu, no footer links out, no chat widget. Hidden from search engines.
  *
- * Order (why): the headline repeats the search → the form is on the first
- * screen → school logos (others trust us) → what the lab does for the
- * school → the 11 labs, shown with real photos → the PCB lab, our one-of-a-kind
- * → video → us vs a typical lab vendor → how it works → FAQ → last call.
+ * The story, top to bottom:
+ *   1 Hero: the words they searched + an easy first question (the form)
+ *   2 Logos: others already trust us
+ *   3 Why now: three dated facts (the deadline is real)
+ *   4 Self-check: "is your school an AI school yet?" (their own gaps)
+ *   5 The big idea: an AI School = lab + teachers + software, we give all three
+ *   6 Video, 7 the 11 labs, 8 the PCB lab (proof, in pictures)
+ *   9 The app for the 2027–28 session (software others don't have)
+ *  10 How it works, 11 comparison (10 rows), 12 two guarantees
+ *  13 FAQ, 14 the question again with the form
+ * Research behind the order: growth/03-ads/google-launch/research/08.
+ * Every section ends with a way to book.
  */
 
 import type { Metadata } from "next";
@@ -22,22 +29,20 @@ import path from "node:path";
 import Image from "next/image";
 import { Inter_Tight, Instrument_Serif } from "next/font/google";
 import {
-  Bot,
   Box,
-  Brain,
   ChartColumn,
   Check,
-  CircleCheck,
   CircuitBoard,
   Code,
-  Compass,
-  Cpu,
   Fan,
   Glasses,
   Hand,
+  Heart,
+  Minus,
   PersonStanding,
   Plane,
   School,
+  ShieldCheck,
   Telescope,
   Trophy,
   Users,
@@ -50,20 +55,27 @@ import { LeadForm } from "@/components/lp/LeadForm";
 import { StickyCta } from "@/components/lp/StickyCta";
 import { ContactLink } from "@/components/lp/ContactLink";
 import { VideoPlayer } from "@/components/lp/VideoPlayer";
+import { ReadyCheck } from "@/components/lp/ReadyCheck";
+import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
+  APP,
   COMPARE,
   CONTACT,
   FAQ,
   HERO,
+  HERO_POINTS,
   LABS,
   LOGOS,
   PCB_FACTS,
-  SCHOOL_GAINS,
+  PILLARS,
+  PROMISES,
   STATS,
   STEPS,
   TESTIMONIALS,
   VIDEOS,
+  WHY_NOW,
   toVariant,
+  type Mark,
   type Variant,
 } from "@/components/lp/content";
 
@@ -73,16 +85,12 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "ital
 export const metadata: Metadata = {
   title: "Book a demo: AI, robotics and Composite Skill Labs for schools",
   description:
-    "Skillship sets up 11 labs in your school, places a trained trainer on your campus and runs the classes. Book a demo for your school.",
+    "Skillship builds and runs an AI, robotics and STEM lab in your school: 11 labs, a trained teacher on campus and AI software. Book a demo.",
   robots: { index: false, follow: false },
   alternates: { canonical: "/lp/school-lab" },
 };
 
 const ICONS: Record<string, LucideIcon> = {
-  brain: Brain,
-  bot: Bot,
-  code: Code,
-  cpu: Cpu,
   drone: Fan,
   plane: Plane,
   rocket: Telescope,
@@ -91,11 +99,11 @@ const ICONS: Record<string, LucideIcon> = {
   humanoid: PersonStanding,
   circuit: CircuitBoard,
   school: School,
-  check: CircleCheck,
   users: Users,
+  code: Code,
   chart: ChartColumn,
+  heart: Heart,
   wrench: Wrench,
-  compass: Compass,
   hand: Hand,
   trophy: Trophy,
   zap: Zap,
@@ -110,7 +118,7 @@ const ACCENT = "[font-family:var(--lp-serif)] font-normal italic text-[#F39C32]"
 
 function Kicker({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return (
-    <p className={`text-[13px] font-bold uppercase tracking-[0.12em] ${dark ? "text-[#F39C32]" : "text-[#c2741a]"}`}>{children}</p>
+    <p className={`text-[13px] font-bold uppercase tracking-[0.12em] ${dark ? "text-[#F39C32]" : "text-[#a35c10]"}`}>{children}</p>
   );
 }
 
@@ -122,33 +130,36 @@ function Title({ children, id, dark }: { children: React.ReactNode; id: string; 
   );
 }
 
-function SkillLabBand({ variant }: { variant: Variant }) {
+/** A short line and button at the end of a section: there's always a way to book. */
+function NextStep({ text, dark }: { text: string; dark?: boolean }) {
   return (
-    <section className="px-5 py-14 sm:py-20" aria-labelledby="csl-title">
-      <div className="mx-auto grid max-w-6xl gap-8 rounded-3xl bg-[#fff] p-6 shadow-[0_1px_0_#e6dfd0] sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
-        <div>
-          <Kicker>CBSE Composite Skill Lab</Kicker>
-          <Title id="csl-title">
-            {variant === "skill-lab" ? (
-              <>The deadline is fixed. <span className={ACCENT}>Your lab can be too.</span></>
-            ) : (
-              <>Also your <span className={ACCENT}>CBSE Composite Skill Lab.</span></>
-            )}
-          </Title>
-          <p className="mt-4 max-w-[62ch] text-[17px] leading-relaxed text-[#4A5560]">
-            CBSE circular Skill-75/2024 asks every affiliated school to set up a Composite Skill Lab, and circular Skill-13/2026
-            sets the date. A Skillship lab meets the requirement, and we run it for you.
-          </p>
-        </div>
-        <div className="rounded-2xl bg-[#0F1419] px-6 py-5 text-center text-[#fff]">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#a8b0b8]">Deadline</p>
-          <p className={`${H} mt-1 text-[40px] font-extrabold leading-none`}>22 Aug 2027</p>
-          <a href="#book" className="mt-4 inline-flex h-[48px] items-center justify-center rounded-xl bg-[#F39C32] px-5 font-extrabold text-[#0F1419]">
-            Book a demo
-          </a>
-        </div>
-      </div>
-    </section>
+    <div className={`mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5 ${dark ? "text-[#d5d9de]" : "text-[#4A5560]"}`}>
+      <a href="#book" className="inline-flex h-[52px] items-center justify-center rounded-xl bg-[#F39C32] px-6 text-[17px] font-extrabold text-[#0F1419]">
+        Book a demo →
+      </a>
+      <span className="text-[15px]">{text}</span>
+    </div>
+  );
+}
+
+function MarkCell({ m, us }: { m: Mark; us?: boolean }) {
+  if (m === "yes")
+    return (
+      <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${us ? "bg-[#1f8f8e]" : "bg-[#e3f3f3]"}`}>
+        <Check className={`h-4 w-4 ${us ? "text-[#fff]" : "text-[#1f8f8e]"}`} strokeWidth={3} aria-label="Yes" />
+      </span>
+    );
+  if (m === "part")
+    return (
+      <span className="inline-flex h-7 items-center justify-center rounded-full bg-[#f3eee2] px-2 text-[12px] font-bold text-[#6b5a35]">
+        <Minus className="mr-0.5 h-3 w-3" strokeWidth={3} aria-hidden />
+        Some
+      </span>
+    );
+  return (
+    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#fbeceb]">
+      <X className="h-4 w-4 text-[#b42318]" strokeWidth={3} aria-label="No" />
+    </span>
   );
 }
 
@@ -158,60 +169,56 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
 
   return (
     <div className={`${display.variable} ${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light]`}>
-      {/* Top bar: the logo and two ways to reach us. No menu. */}
-      <header className="sticky top-0 z-30 border-b border-[#ffffff14] bg-[#0F1419]">
+      {/* Top bar: the logo and WhatsApp. No menu, no call button. */}
+      <header className="sticky top-0 z-30 bg-[#0F1419]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Image src="/brand/skillship-lockup-on-dark.svg" alt="Skillship" width={132} height={32} priority className="h-8 w-auto" />
           <div className="flex gap-2">
-            <ContactLink method="whatsapp" position="top_bar" className="inline-flex h-10 items-center rounded-full border border-[#ffffff33] px-4 text-sm font-bold text-[#fff]">
+            <ContactLink position="top_bar" variant={variant} className="inline-flex h-10 items-center rounded-full border border-[#ffffff33] px-4 text-sm font-bold text-[#fff]">
               WhatsApp
             </ContactLink>
-            <ContactLink method="call" position="top_bar" className="inline-flex h-10 items-center rounded-full bg-[#F39C32] px-4 text-sm font-extrabold text-[#0F1419]">
-              Call
-            </ContactLink>
+            <a href="#book" className="hidden h-10 items-center rounded-full bg-[#F39C32] px-4 text-sm font-extrabold text-[#0F1419] sm:inline-flex">
+              Book a demo
+            </a>
           </div>
         </div>
+        <ScrollProgress />
       </header>
 
       <main id="main-content">
-        {/* 1 · Hero: the words they searched, the promise, proof, the form. */}
-        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-8 text-[#f4f1ea] sm:pt-12 lg:pb-20">
-          <Image
-            src="/lp/lab-hall.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="hidden object-cover opacity-25 lg:block"
-          />
+        {/* 1 · Hero: the words they searched, the promise, the first question. */}
+        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-7 text-[#f4f1ea] sm:pt-12 lg:pb-20">
+          <Image src="/lp/lab-hall.webp" alt="" fill sizes="100vw" className="hidden object-cover opacity-25 lg:block" />
           <div className="absolute inset-0 hidden bg-gradient-to-r from-[#0F1419] via-[#0F1419]/90 to-[#0F1419]/40 lg:block" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-14">
+          <div className="relative mx-auto grid max-w-6xl gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-14">
             <div className="lg:pt-6">
               <Kicker dark>{hero.eyebrow}</Kicker>
-              <h1 className={`${H} mt-3 text-[36px] font-extrabold leading-[1.04] tracking-[-0.025em] text-[#fff] sm:text-[52px] lg:text-[58px]`}>
+              <h1 className={`${H} mt-3 text-[34px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
                 {hero.lead} <span className={ACCENT}>{hero.accent}</span>
-                {hero.tail}
               </h1>
-              <p className="mt-4 max-w-[56ch] text-[17px] leading-relaxed text-[#d5d9de] sm:text-[19px]">{hero.sub}</p>
-              <dl className="mt-6 grid max-w-md grid-cols-[1fr_1.3fr_1fr] gap-3 border-t border-[#ffffff26] pt-5">
-                {STATS.map((s) => (
-                  <div key={s.label}>
-                    <dt className="sr-only">{s.label}</dt>
-                    <dd>
-                      <span className={`${H} block text-[23px] font-extrabold leading-none text-[#fff] sm:text-[34px]`}>{s.value}</span>
-                      <span className="mt-1 block text-[13px] leading-snug text-[#a8b0b8]">{s.label}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] lg:block">
-                {["A trained trainer on your campus", "Lab, curriculum and upkeep in one plan", "India's only PCB Manufacturing Lab for schools"].map((t) => (
+              <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-[#d5d9de] sm:text-[19px]">{hero.sub}</p>
+              <p className="mt-4 inline-flex rounded-full border border-[#ffffff26] px-3 py-1.5 text-[14px] font-semibold text-[#f4f1ea] lg:hidden">
+                100+ schools · 50,000+ students · 11 labs
+              </p>
+              <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] sm:block">
+                {HERO_POINTS.map((t) => (
                   <li key={t} className="flex items-center gap-2">
                     <Check className="h-5 w-5 shrink-0 text-[#2EB6B5]" aria-hidden strokeWidth={3} />
                     {t}
                   </li>
                 ))}
               </ul>
+              <dl className="mt-6 hidden max-w-md grid-cols-[1fr_1.3fr_1fr] gap-3 border-t border-[#ffffff26] pt-5 lg:grid">
+                {STATS.map((s) => (
+                  <div key={s.label}>
+                    <dt className="sr-only">{s.label}</dt>
+                    <dd>
+                      <span className={`${H} block text-[34px] font-extrabold leading-none text-[#fff]`}>{s.value}</span>
+                      <span className="mt-1 block text-[13px] leading-snug text-[#a8b0b8]">{s.label}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
             <div id="book" className="scroll-mt-20">
               <LeadForm variant={variant} idPrefix="hero" />
@@ -219,10 +226,12 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 2 · Logos: schools already with Skillship. */}
+        {/* 2 · Logos and numbers: schools already with Skillship. */}
         <section className="border-b border-[#e6dfd0] bg-[#fff] px-5 py-8" aria-label="Schools that work with Skillship">
           <div className="mx-auto max-w-6xl">
-            <p className="text-center text-[14px] font-semibold text-[#4A5560]">Trusted by 100+ schools across India</p>
+            <p className="text-center text-[15px] font-semibold text-[#4A5560]">
+              <b className="text-[#0F1419]">100+ schools</b> and <b className="text-[#0F1419]">50,000+ students</b> learn with Skillship
+            </p>
             <ul className="mt-5 grid grid-cols-4 items-center gap-x-4 gap-y-5 sm:grid-cols-6 lg:grid-cols-12">
               {LOGOS.map((src) => (
                 <li key={src} className="flex h-12 items-center justify-center">
@@ -233,26 +242,98 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 2b · Video: second screen, right after the logos. Tap to play, never autoplay. */}
+        {/* 3 · Why now: three dated facts. Real urgency, no countdown tricks. */}
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="now-title">
+          <div className="mx-auto max-w-6xl">
+            <Kicker>Why now</Kicker>
+            <Title id="now-title">
+              AI is now part of school. <span className={ACCENT}>Is yours ready?</span>
+            </Title>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {WHY_NOW.map((w) => (
+                <li key={w.big} className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-6">
+                  <p className={`${H} text-[34px] font-extrabold leading-none text-[#0F1419]`}>{w.big}</p>
+                  <p className="mt-3 text-[17px] leading-relaxed">{w.body}</p>
+                  <p className="mt-3 text-[13px] text-[#5f6770]">Source: {w.source}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
+              The schools that move first win the parents who are asking. The ones that wait end up with a rushed lab. Where does your school stand? Find out below in 15 seconds.
+            </p>
+          </div>
+        </section>
+
+        {/* 5 · Self-check: the reader finds their own gaps. */}
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="check-title">
+          <div className="mx-auto max-w-3xl">
+            <Kicker>15-second check</Kicker>
+            <Title id="check-title">
+              Is your school an AI school <span className={ACCENT}>yet?</span>
+            </Title>
+            <p className="mt-3 text-[17px] leading-relaxed text-[#4A5560]">Answer for your school today. Be honest. Only you see this.</p>
+            <div className="mt-6">
+              <ReadyCheck />
+            </div>
+          </div>
+        </section>
+
+        {/* 4 · The big idea: three parts of an AI School, all from us. */}
+        <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="pillars-title">
+          <div className="mx-auto max-w-6xl">
+            <Kicker>What makes an AI school</Kicker>
+            <Title id="pillars-title">
+              An AI school needs three things. <span className={ACCENT}>We give you all three.</span>
+            </Title>
+            <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
+              Most companies sell you one piece and leave you to find the rest. With Skillship, one team does it all.
+            </p>
+            <ol className="mt-8 grid gap-4 lg:grid-cols-3">
+              {PILLARS.map((p, i) => {
+                const Icon = ICONS[p.icon];
+                return (
+                  <li key={p.tag} className="flex flex-col rounded-3xl bg-[#FAF7F0] p-6">
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F1419]">
+                        <Icon className="h-6 w-6 text-[#F39C32]" aria-hidden />
+                      </span>
+                      <span className="text-[13px] font-bold uppercase tracking-[0.1em] text-[#5f6770]">
+                        {i + 1} · {p.tag}
+                      </span>
+                    </div>
+                    <h3 className={`${H} mt-5 text-[24px] font-extrabold leading-tight`}>{p.title}</h3>
+                    <p className="mt-1 text-[17px] text-[#4A5560]">{p.body}</p>
+                    <ul className="mt-4 space-y-2">
+                      {p.points.map((t) => (
+                        <li key={t} className="flex gap-2 text-[16px] leading-snug">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#1f8f8e]" aria-hidden strokeWidth={3} />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className={`${H} mt-8 rounded-2xl bg-[#0F1419] px-6 py-5 text-center text-[22px] font-extrabold leading-snug text-[#fff] sm:text-[28px]`}>
+              Lab + Teachers + Software = <span className={ACCENT}>an AI School.</span>
+            </p>
+          </div>
+        </section>
+
+        {/* 6 · Video (shown only when the file is on the server). */}
         {HAS_VIDEO && (
-          <section className="px-5 py-14 sm:py-20" aria-labelledby="video-title">
+          <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="video-title">
             <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
               <div>
                 <Kicker>See it for yourself</Kicker>
                 <Title id="video-title">
-                  {variant === "skill-lab" ? (
-                    <>The Composite Skill Lab, <span className={ACCENT}>explained in 80 seconds.</span></>
-                  ) : (
-                    <>11 labs, <span className={ACCENT}>explained in 80 seconds.</span></>
-                  )}
+                  The whole idea, <span className={ACCENT}>in 80 seconds.</span>
                 </Title>
                 <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed text-[#4A5560]">
-                  The CBSE deadline, the 11 labs your students get, and what we do for your school: the lab setup, a dedicated
-                  instructor and the software.
+                  The CBSE deadline, the 11 labs, and the three things we do for your school: set up the lab, give you a teacher, and
+                  bring the AI software.
                 </p>
-                <a href="#book" className="mt-6 hidden h-[52px] items-center justify-center rounded-xl bg-[#F39C32] px-6 text-[17px] font-extrabold text-[#0F1419] md:inline-flex">
-                  Book a demo
-                </a>
               </div>
               <div className="mx-auto w-full max-w-[300px] md:max-w-none">
                 <VideoPlayer src={VIDEOS.lab.src} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
@@ -261,41 +342,15 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </section>
         )}
 
-        {variant === "skill-lab" && <SkillLabBand variant={variant} />}
-
-        {/* 3 · What it does for the school (the principal's view). */}
-        <section className="px-5 py-14 sm:py-20" aria-labelledby="gains-title">
+        {/* 7 · The 11 labs, with real photos. */}
+        <section className={`${HAS_VIDEO ? "" : "bg-[#fff]"} px-5 py-14 sm:py-20`} aria-labelledby="labs-title">
           <div className="mx-auto max-w-6xl">
-            <Kicker>For your school, not just your students</Kicker>
-            <Title id="gains-title">
-              More than a lab. <span className={ACCENT}>A reason parents choose you.</span>
-            </Title>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {SCHOOL_GAINS.map((g) => {
-                const Icon = ICONS[g.icon];
-                return (
-                  <li key={g.title} className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-6">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FAF4E6]">
-                      <Icon className="h-6 w-6 text-[#c2741a]" aria-hidden />
-                    </span>
-                    <h3 className={`${H} mt-4 text-[20px] font-bold leading-snug`}>{g.title}</h3>
-                    <p className="mt-2 text-[16px] leading-relaxed text-[#4A5560]">{g.body}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        {/* 4 · The 11 labs, with real photos. */}
-        <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="labs-title">
-          <div className="mx-auto max-w-6xl">
-            <Kicker>The Skillship lab</Kicker>
+            <Kicker>The lab</Kicker>
             <Title id="labs-title">
-              11 labs. <span className={ACCENT}>One room in your school.</span>
+              11 labs. One room. <span className={ACCENT}>Your school.</span>
             </Title>
             <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
-              Real Skillship labs in schools today. Students build robots, fly drones, look through a telescope and make their own circuit boards.
+              These are real Skillship labs in schools today. Students build robots, fly drones and look at the stars.
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:grid-rows-2">
@@ -317,8 +372,8 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
                     key={lab.name}
                     className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${lab.only ? "border-[#0F1419] bg-[#0F1419] text-[#fff]" : "border-[#e6dfd0] bg-[#FAF7F0]"}`}
                   >
-                    <span className={`w-6 text-right text-[13px] font-bold ${lab.only ? "text-[#F39C32]" : "text-[#8a929b]"}`}>{String(i + 1).padStart(2, "0")}</span>
-                    <Icon className={`h-5 w-5 shrink-0 ${lab.only ? "text-[#F39C32]" : "text-[#c2741a]"}`} aria-hidden />
+                    <span className={`w-6 text-right text-[13px] font-bold ${lab.only ? "text-[#F39C32]" : "text-[#5f6770]"}`}>{String(i + 1).padStart(2, "0")}</span>
+                    <Icon className={`h-5 w-5 shrink-0 ${lab.only ? "text-[#F39C32]" : "text-[#a35c10]"}`} aria-hidden />
                     <span className="text-[16px] font-semibold leading-snug">
                       {lab.name}
                       {lab.only && <span className="block text-[13px] font-semibold text-[#F39C32]">Only with Skillship in India</span>}
@@ -327,77 +382,153 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
                 );
               })}
             </ol>
-            <p className="mt-4 text-[15px] text-[#4A5560]">Plus NeoBot robotics kits, IoT sensors and Code4AI coding for every class. All 11 labs come with the Premium lab; the demo shows what fits your school.</p>
+            <p className="mt-4 text-[15px] text-[#4A5560]">Plus NeoBot robotics kits and IoT sensor kits for hands-on classes.</p>
+            <NextStep text="See which labs fit your rooms, in the demo." />
           </div>
         </section>
 
-        {/* 5 · The one-of-a-kind: PCB lab. The only full dark band after the hero. */}
+        {/* 8 · The PCB lab: the one nobody else has. Numbers, no product photo. */}
         <section className="bg-[#0F1419] px-5 py-16 text-[#d5d9de] sm:py-24" aria-labelledby="pcb-title">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-            <div>
-              <Kicker dark>Only with Skillship</Kicker>
-              <Title id="pcb-title" dark>
-                India&apos;s only PCB Manufacturing Lab <span className={ACCENT}>in schools.</span>
-              </Title>
-              <p className="mt-4 text-[17px] leading-relaxed">
-                Your students design a circuit board, cut it on a PCB machine, solder the parts and make it work. The same steps
-                engineers follow, in your school.
-              </p>
-              <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-[#ffffff26] pt-6">
-                {PCB_FACTS.map((f) => (
-                  <div key={f.label}>
-                    <dt className="sr-only">{f.label}</dt>
-                    <dd>
-                      <span className={`${H} block text-[40px] font-extrabold leading-none text-[#fff]`}>{f.value}</span>
-                      <span className="mt-1 block text-[14px] text-[#a8b0b8]">{f.label}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-6 text-[16px] leading-relaxed">
-                Plus <b className="text-[#fff]">NeoBot</b>, Skillship&apos;s own robotics kit: 100+ projects, from block coding to Python.
-              </p>
-              <p className="mt-6 text-[13px] text-[#8a929b]">We checked other school lab providers in Dec 2026 and found none offering this.</p>
-            </div>
-            <div className="rounded-3xl bg-[#fff] p-6">
-              <Image src="/lp/pcb-machine.webp" alt="The PCB machine students use to make circuit boards" width={738} height={600} sizes="(min-width: 1024px) 480px, 100vw" className="h-auto w-full" />
-            </div>
+          <div className="mx-auto max-w-4xl">
+            <Kicker dark>Only with Skillship</Kicker>
+            <Title id="pcb-title" dark>
+              Your students will make <span className={ACCENT}>real circuit boards.</span>
+            </Title>
+            <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed">
+              Design the board. Cut it. Solder it. Switch it on. The same steps engineers follow, inside your school. Our PCB
+              Manufacturing Lab is included in your lab. No other school lab in India has one.
+            </p>
+            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4 border-t border-[#ffffff26] pt-6">
+              {PCB_FACTS.map((f) => (
+                <div key={f.label}>
+                  <dt className="sr-only">{f.label}</dt>
+                  <dd>
+                    <span className={`${H} block text-[44px] font-extrabold leading-none text-[#fff]`}>{f.value}</span>
+                    <span className="mt-1 block text-[14px] text-[#a8b0b8]">{f.label}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 text-[13px] text-[#8a929b]">We checked other school lab providers in Dec 2026 and found none offering this.</p>
           </div>
         </section>
 
-        {variant === "lab" && <SkillLabBand variant={variant} />}
-
-        {/* 7 · Us vs a typical lab vendor. */}
-        <section className="px-5 py-14 sm:py-20" aria-labelledby="compare-title">
-          <div className="mx-auto max-w-4xl">
-            <Kicker>Why schools choose Skillship</Kicker>
-            <Title id="compare-title">
-              Most lab companies sell you equipment. <span className={ACCENT}>We run the lab.</span>
+        {/* 9 · Software: what's ready now and the app for the 2027–28 session. */}
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="app-title">
+          <div className="mx-auto max-w-6xl">
+            <Kicker>The software · New for the 2027–28 session</Kicker>
+            <Title id="app-title">
+              The Skillship app. <span className={ACCENT}>Your lab, in every home.</span>
             </Title>
-            <div className="mt-8 overflow-hidden rounded-2xl border border-[#e6dfd0] bg-[#fff]">
-              <div className="grid grid-cols-[1fr_1fr] border-b border-[#e6dfd0] bg-[#FAF4E6] text-[14px] font-bold sm:grid-cols-[1.1fr_1fr_1fr]">
-                <span className="hidden px-4 py-3 sm:block" />
-                <span className="px-4 py-3 text-[#4A5560]">Typical lab vendor</span>
-                <span className="bg-[#0F1419] px-4 py-3 text-[#fff]">Skillship</span>
+            <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-[#4A5560]">
+              When parents can see what their child builds, they value your school more. One app for parents, students and you. On
+              iPhone, Android and the web. Code4AI and AI Career Copilot are ready today.
+            </p>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {APP.map((a) => {
+                const Icon = ICONS[a.icon];
+                return (
+                  <li key={a.who} className="rounded-3xl border border-[#e6dfd0] bg-[#fff] p-6">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FAF4E6]">
+                      <Icon className="h-6 w-6 text-[#a35c10]" aria-hidden />
+                    </span>
+                    <h3 className={`${H} mt-4 text-[22px] font-extrabold`}>For {a.who.toLowerCase().startsWith("you") ? "you, the principal" : a.who.toLowerCase()}</h3>
+                    <ul className="mt-3 space-y-2">
+                      {a.points.map((t) => (
+                        <li key={t} className="flex gap-2 text-[16px] leading-snug">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#1f8f8e]" aria-hidden strokeWidth={3} />
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            <NextStep text="Book now and your school is set up before the new session." />
+          </div>
+        </section>
+
+        {/* 13 · How it works */}
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="how-title">
+          <div className="mx-auto max-w-6xl">
+            <Kicker>How it works</Kicker>
+            <Title id="how-title">
+              Four steps. <span className={ACCENT}>We do the work.</span>
+            </Title>
+            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="rounded-2xl bg-[#fff] p-6">
+                  <span className={`${H} text-[40px] font-extrabold leading-none text-[#F39C32]`}>{i + 1}</span>
+                  <h3 className={`${H} mt-3 text-[20px] font-bold`}>{s.title}</h3>
+                  <p className="mt-1 text-[16px] leading-relaxed text-[#4A5560]">{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 10 · Comparison: lab companies vs school apps vs Skillship. */}
+        <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="compare-title">
+          <div className="mx-auto max-w-4xl">
+            <Kicker>Compare</Kicker>
+            <Title id="compare-title">
+              Others give you a piece. <span className={ACCENT}>We give you the whole school.</span>
+            </Title>
+            <div className="mt-8 overflow-hidden rounded-2xl border border-[#e6dfd0]">
+              <div className="grid grid-cols-[1fr_64px_64px_76px] items-end border-b border-[#e6dfd0] bg-[#FAF4E6] text-center text-[12px] font-bold leading-tight sm:grid-cols-[1fr_110px_110px_120px] sm:text-[14px]">
+                <span />
+                <span className="px-1 py-3 text-[#4A5560]">Lab companies</span>
+                <span className="px-1 py-3 text-[#4A5560]">School apps</span>
+                <span className="bg-[#0F1419] px-1 py-3 text-[#fff]">Skillship</span>
               </div>
               {COMPARE.map((c) => (
-                <div key={c.row} className="grid grid-cols-[1fr_1fr] border-b border-[#e6dfd0] last:border-0 sm:grid-cols-[1.1fr_1fr_1fr]">
-                  <span className="col-span-2 px-4 pt-4 text-[15px] font-bold sm:col-span-1 sm:py-4">{c.row}</span>
-                  <span className="flex gap-2 px-4 py-3 text-[15px] text-[#4A5560] sm:py-4">
-                    <X className="mt-0.5 h-4 w-4 shrink-0 text-[#b42318]" aria-hidden strokeWidth={3} />
-                    {c.them}
+                <div key={c.row} className="grid grid-cols-[1fr_64px_64px_76px] items-center border-b border-[#efe9dc] text-center last:border-0 sm:grid-cols-[1fr_110px_110px_120px]">
+                  <span className="px-4 py-3 text-left text-[15px] font-semibold leading-snug">
+                    {c.row}
+                    {c.note && <span className="ml-1 text-[12px] font-semibold text-[#a35c10]">({c.note})</span>}
                   </span>
-                  <span className="flex gap-2 bg-[#f3fbfb] px-4 py-3 text-[15px] font-semibold sm:py-4">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1f8f8e]" aria-hidden strokeWidth={3} />
-                    {c.us}
+                  <span className="py-3">
+                    <MarkCell m={c.lab} />
+                  </span>
+                  <span className="py-3">
+                    <MarkCell m={c.app} />
+                  </span>
+                  <span className="bg-[#f3fbfb] py-3">
+                    <MarkCell m={c.us} us />
                   </span>
                 </div>
               ))}
             </div>
+            <p className="mt-3 text-[13px] text-[#5f6770]">
+              From each company&apos;s public website and app listings, checked Oct–Dec 2026. &ldquo;Some&rdquo; means some companies offer it.
+            </p>
           </div>
         </section>
 
-        {/* 8 · Testimonials (shown once Skillship gives real, approved quotes). */}
+        {/* 11 · Two guarantees. */}
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="promise-title">
+          <div className="mx-auto max-w-5xl">
+            <Kicker>Our promise</Kicker>
+            <Title id="promise-title">
+              Two promises, <span className={ACCENT}>in writing.</span>
+            </Title>
+            <ul className="mt-8 grid gap-4 md:grid-cols-2">
+              {PROMISES.map((p) => (
+                <li key={p.title} className="rounded-3xl border-2 border-[#0F1419] bg-[#fff] p-6 sm:p-8">
+                  <ShieldCheck className="h-9 w-9 text-[#1f8f8e]" aria-hidden />
+                  <h3 className={`${H} mt-4 text-[26px] font-extrabold leading-tight`}>
+                    {p.title} <span className={ACCENT}>{p.accent}</span>
+                  </h3>
+                  <p className="mt-3 text-[17px] leading-relaxed text-[#4A5560]">{p.body}</p>
+                </li>
+              ))}
+            </ul>
+            <NextStep text="Hold us to both. It starts with a demo." />
+          </div>
+        </section>
+
+        {/* 12 · Testimonials (shown once Skillship gives real, approved quotes). */}
         {TESTIMONIALS.length > 0 && (
           <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="quotes-title">
             <div className="mx-auto max-w-6xl">
@@ -416,26 +547,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </section>
         )}
 
-        {/* 9 · How it works */}
-        <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="how-title">
-          <div className="mx-auto max-w-6xl">
-            <Kicker>How it works</Kicker>
-            <Title id="how-title">
-              From demo to classes, <span className={ACCENT}>we do the work.</span>
-            </Title>
-            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="rounded-2xl bg-[#FAF7F0] p-6">
-                  <span className={`${H} text-[40px] font-extrabold leading-none text-[#F39C32]`}>{i + 1}</span>
-                  <h3 className={`${H} mt-3 text-[20px] font-bold`}>{s.title}</h3>
-                  <p className="mt-1 text-[16px] leading-relaxed text-[#4A5560]">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* 10 · FAQ: native details elements, no script. */}
+        {/* 14 · FAQ: native details elements, no script. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="faq-title">
           <div className="mx-auto max-w-3xl">
             <Kicker>Questions</Kicker>
@@ -445,7 +557,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
                 <details key={f.q} className="group">
                   <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
                     {f.q}
-                    <span className="text-2xl leading-none text-[#c2741a] transition-transform group-open:rotate-45" aria-hidden>
+                    <span className="text-2xl leading-none text-[#a35c10] transition-transform group-open:rotate-45" aria-hidden>
                       +
                     </span>
                   </summary>
@@ -456,27 +568,28 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 11 · Last call: the form again, for people who read everything. */}
+        {/* 15 · The question again, with the form. */}
         <section className="bg-[#0F1419] px-5 py-16 sm:py-24" aria-labelledby="final-title">
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
             <div className="text-[#d5d9de]">
-              <Kicker dark>Next step</Kicker>
+              <Kicker dark>One step</Kicker>
               <Title id="final-title" dark>
-                See the lab <span className={ACCENT}>before you decide.</span>
+                Your AI school starts <span className={ACCENT}>with one demo.</span>
               </Title>
-              <p className="mt-4 max-w-[50ch] text-[17px] leading-relaxed">
-                Book a demo. We call you {CONTACT.callbackPromise}, understand your school and fix a time that suits you.
+              <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
+                Tap an answer. Add your details. We reach you {CONTACT.callbackPromise} and fix a time that suits you.
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <ContactLink method="call" position="final" className="inline-flex h-[52px] items-center rounded-xl border-2 border-[#ffffff55] px-5 font-bold text-[#fff]">
-                  Call {CONTACT.phoneDisplay}
-                </ContactLink>
-                <ContactLink method="whatsapp" position="final" className="inline-flex h-[52px] items-center rounded-xl border-2 border-[#ffffff55] px-5 font-bold text-[#fff]">
-                  WhatsApp
-                </ContactLink>
-              </div>
+              <ContactLink
+                position="final"
+                variant={variant}
+                className="mt-6 inline-flex h-[52px] items-center rounded-xl border-2 border-[#ffffff55] px-5 font-bold text-[#fff]"
+              >
+                Prefer WhatsApp? Message us
+              </ContactLink>
             </div>
-            <LeadForm variant={variant} idPrefix="final" />
+            <div id="book-final">
+              <LeadForm variant={variant} idPrefix="final" />
+            </div>
           </div>
         </section>
       </main>
@@ -486,14 +599,13 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
           <span>© {new Date().getFullYear()} {CONTACT.legalName}</span>
           <span>{CONTACT.address}</span>
-          <a href={CONTACT.phoneHref} className="hover:text-[#fff]">{CONTACT.phoneDisplay}</a>
           <a href={`mailto:${CONTACT.email}`} className="hover:text-[#fff]">{CONTACT.email}</a>
-          <a href="/privacy" className="hover:text-[#fff]">Privacy</a>
-          <a href="/terms" className="hover:text-[#fff]">Terms</a>
+          <a href="/privacy" target="_blank" rel="noopener" className="hover:text-[#fff]">Privacy</a>
+          <a href="/terms" target="_blank" rel="noopener" className="hover:text-[#fff]">Terms</a>
         </div>
       </footer>
 
-      <StickyCta />
+      <StickyCta variant={variant} />
     </div>
   );
 }

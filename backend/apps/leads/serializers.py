@@ -51,6 +51,10 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
     role = serializers.ChoiceField(
         choices=DemoRequest.Role.choices, required=False, allow_blank=True
     )
+    roleOther = serializers.CharField(
+        source="role_other", max_length=100, required=False, allow_blank=True
+    )
+    intent = serializers.CharField(max_length=40, required=False, allow_blank=True)
     whatsappOptIn = serializers.BooleanField(source="whatsapp_opt_in", required=False)
     gclid = serializers.CharField(max_length=255, required=False, allow_blank=True)
     gbraid = serializers.CharField(max_length=255, required=False, allow_blank=True)
@@ -90,6 +94,8 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
             "preferredDate",
             "preferredTimeSlot",
             "role",
+            "roleOther",
+            "intent",
             "whatsappOptIn",
             "gclid",
             "gbraid",
@@ -121,6 +127,8 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "preferred_date",
             "preferred_time_slot",
             "role",
+            "role_other",
+            "intent",
             "whatsapp_opt_in",
             "gclid",
             "gbraid",
@@ -149,6 +157,8 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "preferred_date",
             "preferred_time_slot",
             "role",
+            "role_other",
+            "intent",
             "whatsapp_opt_in",
             "gclid",
             "gbraid",

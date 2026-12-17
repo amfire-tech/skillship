@@ -4,13 +4,13 @@
  * Owner:   Navanish
  *
  * Written for one reader: a principal or school owner who just searched for a
- * lab. Every claim here was checked against Skillship's own sales files or
- * approved by Skillship. Change claims only after Skillship approves:
- *   - No prices and never "free" (the demo is charged; the call explains it).
- *   - Never "CBSE-approved" (CBSE approves no vendor).
- *   - "India's only PCB Manufacturing Lab in schools" always with its basis line.
- *   - Lab count is "11 labs" (Skillship's decision, 16 Dec 2026).
- *   - Upcoming app features always carry a star.
+ * lab. Short sentences, everyday words, one idea per line.
+ * Rules (Skillship's decisions; change only with their yes):
+ *   - No prices, no payment terms, never "free". Price comes after the demo.
+ *   - Never "CBSE-approved" (CBSE approves no vendor), never "compulsory".
+ *   - "11 labs", never 18. PCB: "India's only" with its basis line.
+ *   - Skillship 2.0 app features are labelled "new for the 2027–28 session".
+ *   - No call button: the page offers a demo or WhatsApp.
  */
 
 export type Variant = "skill-lab" | "lab";
@@ -21,12 +21,10 @@ export function toVariant(v: string | string[] | undefined): Variant {
 
 export const CONTACT = {
   phoneDisplay: "+91 93684 08577",
-  phoneHref: "tel:+919368408577",
-  whatsappHref: `https://wa.me/919368408577?text=${encodeURIComponent(
-    "Hello Skillship, I am from a school and would like to book a demo."
-  )}`,
+  whatsappNumber: "919368408577",
+  whatsappMessage: "Hello Skillship, I'm from a school and I'd like to book a demo.",
   email: "info@skillship.in",
-  address: "Tajganj, Agra, Uttar Pradesh 282006",
+  address: "41/143 E-5, Near Shilpgram, Tajmahal Road, Agra, Uttar Pradesh 282006",
   legalName: "Skillship Edutech",
   callbackPromise: "within 1 hour (7 am to 10 pm)",
 };
@@ -36,23 +34,45 @@ export const CONTACT = {
  * "CBSE Composite Skill Lab" → ?v=skill-lab; ad group "Robotics, AI and STEM
  * lab" → ?v=lab. Keep both in step with the ad headlines.
  */
-export const HERO: Record<
-  Variant,
-  { eyebrow: string; lead: string; accent: string; tail: string; sub: string }
-> = {
+export const HERO: Record<Variant, { eyebrow: string; lead: string; accent: string; sub: string }> = {
   "skill-lab": {
     eyebrow: "For CBSE principals and school owners",
-    lead: "Your CBSE Composite Skill Lab,",
-    accent: "set up and run",
-    tail: " for you.",
-    sub: "Every CBSE school needs one by 22 Aug 2027. We set up 11 labs in your school, place a trained trainer on your campus and run the classes.",
+    lead: "Your CBSE Composite Skill Lab.",
+    accent: "We build it. We run it.",
+    sub: "The lab, a trained teacher and AI software, from one team. Ready before CBSE's 22 Aug 2027 deadline.",
   },
   lab: {
     eyebrow: "For principals and school owners",
-    lead: "An AI and robotics lab for your school,",
-    accent: "set up and run",
-    tail: " by us.",
-    sub: "11 labs in one room, from robotics and drones to India's only PCB lab for schools. We set it up, place a trained trainer on your campus and run the classes.",
+    lead: "An AI, robotics and STEM lab for your school.",
+    accent: "We build it. We run it.",
+    sub: "The lab, a trained teacher and AI software, from one team. Your school becomes an AI school.",
+  },
+};
+
+export const HERO_POINTS = ["11 labs in one room", "A trained teacher on your campus", "AI software for students, teachers and parents"];
+
+/** The form's opening question: one easy tap before the details. */
+export const QUESTION: Record<
+  Variant,
+  { ask: string; note: string; answers: { value: string; label: string; reply: string }[] }
+> = {
+  "skill-lab": {
+    ask: "Is your school ready for CBSE's 22 Aug 2027 deadline?",
+    note: "The date is fixed. Starting early makes it easy.",
+    answers: [
+      { value: "not-ready", label: "Not yet. Help us get ready.", reply: "Good call. Let's get you ready." },
+      { value: "started", label: "We've started. Show us more.", reply: "Great. Let's see what's missing." },
+      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+    ],
+  },
+  lab: {
+    ask: "Do you want an AI lab running in your school next session?",
+    note: "The new session starts in April. Good labs take time to plan.",
+    answers: [
+      { value: "yes-soon", label: "Yes, as soon as we can.", reply: "Let's make it happen." },
+      { value: "deciding", label: "Maybe. Help us decide.", reply: "A demo will help you decide." },
+      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+    ],
   },
 };
 
@@ -62,44 +82,54 @@ export const STATS = [
   { value: "11", label: "labs in one room" },
 ];
 
-/** What the lab does for the school, not only for students. */
-export const SCHOOL_GAINS = [
+/** Why now: three facts, each with its source. */
+export const WHY_NOW = [
+  { big: "22 Aug 2027", body: "CBSE's date for every school to have a Composite Skill Lab.", source: "CBSE circulars Skill-75/2024 and Skill-13/2026" },
+  { big: "2026–27", body: "The year CBSE brings computational thinking and AI into its classes.", source: "CBSE circular Acad-15/2026" },
+  { big: "Today", body: "Schools are already showing robotics labs in their admission ads.", source: "Meta Ad Library, Dec 2026" },
+];
+
+/** The three parts of an AI School (from the Skillship AI School Catalogue). */
+export const PILLARS = [
   {
+    tag: "The lab",
+    model: "Infrastructure",
     icon: "school",
-    title: "A reason parents choose you",
-    body: "Drones, robots, a humanoid and a telescope that parents see on your campus tour and in your admission ads.",
+    title: "11 labs in one room",
+    body: "We set it up, keep it working and repair it.",
+    points: ["Robotics, drones, AI, 3D printing, AR/VR and space", "Setup and upkeep included", "Safe, sturdy kits made for students"],
   },
   {
-    icon: "check",
-    title: "CBSE Composite Skill Lab, done",
-    body: "Ready for the 22 Aug 2027 deadline, with the curriculum to run it.",
-  },
-  {
+    tag: "The teachers",
+    model: "Training",
     icon: "users",
-    title: "No extra load on your teachers",
-    body: "Our trained trainer teaches the lab classes on your campus. Your staff only add them to the timetable.",
+    title: "A trained teacher on your campus",
+    body: "And your own teachers trained in AI.",
+    points: ["Our trainer teaches the lab classes", "Teacher training in school and online", "Certificates for your teachers"],
   },
   {
-    icon: "chart",
-    title: "You see every class",
-    body: "Class and student tracking for the principal and management, on your phone.",
+    tag: "The software",
+    model: "Software",
+    icon: "code",
+    title: "AI software for everyone",
+    body: "For students, teachers and management.",
+    points: ["Code4AI: coding and AI projects", "AI Career Copilot: a career plan for every student", "AI tutor at home, quiz maker for teachers"],
   },
-  {
-    icon: "wrench",
-    title: "We look after the lab",
-    body: "Maintenance, 24x7 support and training for your teachers are part of the plan.",
-  },
-  {
-    icon: "compass",
-    title: "Students build real things",
-    body: "Real projects every week, plus AI Career Copilot to help each student plan a career.",
-  },
+];
+
+/** The yes/no self-check. Every "no" is something Skillship fills. */
+export const CHECKS = [
+  "A working AI or robotics lab",
+  "A trained teacher to run it",
+  "Your teachers trained in AI",
+  "AI software students use at school and at home",
+  "A way for parents to see what their child builds",
+  "Ready for CBSE's 22 Aug 2027 deadline",
 ];
 
 /**
  * The 11 labs: the Phase II and III stations from Skillship's phase comparison
- * chart (decision of 16 Dec 2026, same list as the brochure). Kits (NeoBot,
- * IoT sensors, Code4AI) are mentioned separately, not counted as labs.
+ * chart (decision of 16 Dec 2026, same list as the brochure).
  */
 export const LABS = [
   { name: "Drone Technology Lab", icon: "drone" },
@@ -121,42 +151,88 @@ export const PCB_FACTS = [
   { value: "10", label: "sensor kits" },
 ];
 
-/** Typical school lab vendor vs Skillship, from our competitor research (Dec 2026). */
-export const COMPARE = [
-  { row: "Who teaches the classes", them: "Your teachers, after a short training", us: "Our trained trainer, on your campus" },
-  { row: "How you pay", them: "Buy the equipment upfront", us: "One monthly fee per student" },
-  { row: "Repairs and upkeep", them: "Extra cost, often a yearly contract", us: "Included" },
-  { row: "School app", them: "Not included", us: "Tracking for management, quizzes for teachers, projects for students" },
-  { row: "PCB Manufacturing Lab", them: "Not offered", us: "Included in the Premium lab" },
+/** Skillship 2.0: the app for the 2027–28 session (Skillship 2.0 proposal). */
+export const APP = [
+  {
+    who: "Parents",
+    icon: "heart",
+    points: ["A monthly report of their child's lab work, in their own language", "Every project saved in one portfolio", "Certificates to share on WhatsApp"],
+  },
+  {
+    who: "Students",
+    icon: "code",
+    points: ["Code at home, from blocks to Python", "The All-India AI Olympiad and a national rank", "Help with doubts, any time"],
+  },
+  {
+    who: "You, the principal",
+    icon: "chart",
+    points: ["A one-click CBSE CT & AI pack for inspections", "Skills on every report card", "An “AI-Ready School” badge for your admission ads"],
+  },
+];
+
+/**
+ * Skillship vs lab companies vs school apps. From each company's public
+ * website and app listings (Skillship 2.0 proposal, Oct–Nov 2026, and our
+ * competitor research, Dec 2026). "part" = some companies offer it.
+ */
+export type Mark = "yes" | "part" | "no";
+export const COMPARE: { row: string; lab: Mark; app: Mark; us: Mark; note?: string }[] = [
+  { row: "AI, robotics and STEM lab in your school", lab: "yes", app: "no", us: "yes" },
+  { row: "A trained teacher on your campus", lab: "part", app: "no", us: "yes" },
+  { row: "Lab, teachers and software from one team", lab: "part", app: "no", us: "yes" },
+  { row: "AI software for students", lab: "part", app: "part", us: "yes" },
+  { row: "AI career plan for every student", lab: "no", app: "no", us: "yes" },
+  { row: "Parent app with a monthly lab report", lab: "no", app: "yes", us: "yes", note: "2027–28" },
+  { row: "Project portfolio for every child", lab: "no", app: "no", us: "yes", note: "2027–28" },
+  { row: "One-click CBSE CT & AI proof pack", lab: "no", app: "no", us: "yes", note: "2027–28" },
+  { row: "PCB Manufacturing Lab", lab: "no", app: "no", us: "yes" },
+  { row: "Repairs and upkeep included", lab: "part", app: "no", us: "yes" },
+];
+
+export const PROMISES = [
+  {
+    title: "Best price in the market.",
+    accent: "Guaranteed.",
+    body: "Compare us with anyone for the same lab, teachers and software. Our price will be the best.",
+  },
+  {
+    title: "Quality you can hold us to.",
+    accent: "Guaranteed.",
+    body: "If the lab, the teacher or the classes fall short of what we agreed, we put it right at our cost.",
+  },
 ];
 
 export const STEPS = [
-  { title: "Book a demo", body: `We call you ${CONTACT.callbackPromise}.` },
-  { title: "See the lab", body: "A demo of the lab and the programme for you and your team." },
-  { title: "Your plan", body: "A written plan and quote for your rooms and timetable." },
-  { title: "Classes start", body: "We install the lab, place the trainer and start teaching." },
+  { title: "Book a demo", body: `Tell us about your school. We reach you ${CONTACT.callbackPromise}.` },
+  { title: "See it working", body: "The lab, the software and how a class runs." },
+  { title: "Get your plan", body: "Made for your rooms, timetable and classes." },
+  { title: "Classes start", body: "We set up the lab, place the teacher and begin." },
 ];
 
 export const FAQ = [
   {
-    q: "Does it meet CBSE's Composite Skill Lab requirement?",
-    a: "Yes. A Skillship lab meets the requirement in CBSE circular Skill-75/2024, and we run it for you. We walk you through it in the demo.",
+    q: "Does it cover CBSE's Composite Skill Lab?",
+    a: "It covers the machines-and-materials and AI parts that CBSE circular Skill-75/2024 asks for, and we run them for you. In the demo we map it to your school's skill subjects.",
+  },
+  {
+    q: "What does it cost?",
+    a: "It depends on your school and the labs you choose, so we share the price after the demo. One promise: the best price in the market, guaranteed.",
   },
   {
     q: "Do we need to hire a teacher for the lab?",
-    a: "No. A trained Skillship trainer runs the lab classes on your campus. We also train your teachers so they can support the programme.",
+    a: "No. A trained Skillship teacher runs the lab classes on your campus. We also train your teachers in AI.",
   },
   {
-    q: "How is it paid for?",
-    a: "A monthly fee per student, with the lab, trainer, curriculum and upkeep in one plan. You get a written plan and quote after the demo.",
+    q: "Is the software ready?",
+    a: "Code4AI and AI Career Copilot are ready today. The Skillship app for parents, students and principals comes for the 2027–28 session, on iPhone, Android and the web.",
   },
   {
     q: "How much space does the lab need?",
-    a: "We look at your rooms during the demo and plan the lab around the space you have.",
+    a: "One room. We look at your rooms in the demo and plan the lab around the space you have.",
   },
   {
-    q: "Which boards and classes is it for?",
-    a: "CBSE, ICSE and state-board schools, from Class 1 to Class 12.",
+    q: "Which boards is it for?",
+    a: "CBSE, ICSE and state-board schools. We plan the classes and age groups with you.",
   },
 ];
 
@@ -198,15 +274,11 @@ export const LOGOS = [
   "/schools/logo-12.webp",
 ];
 
-/**
- * Videos: set a src (a file under /public/lp/) once Skillship sends them.
- * Each section stays hidden while its src is empty.
- */
+/** Videos: a file under /public/lp/. The section stays hidden until the file is on the server. */
 export const VIDEOS = {
-  // IMG_7932 reel (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
+  // IMG_7932 (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
   // "lab setup, dedicated instructors, AI enabled software". 97 MB → 5.5 MB.
   lab: { src: "/lp/csl-reel.mp4", poster: "/lp/csl-reel-poster.webp", title: "Watch · 80 seconds" },
-  founder: { src: "", poster: "", title: "A word from our founder" },
 };
 
 /**

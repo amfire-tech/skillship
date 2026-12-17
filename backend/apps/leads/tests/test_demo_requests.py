@@ -113,6 +113,25 @@ class TestAdsLandingPage:
         assert lead.student_range == "group-3-plus"
         assert response.data["gclid"] == "Cj0KCQ-test-gclid"
 
+    def test_landing_page_answers_are_stored(self, api_client: APIClient):
+        response = api_client.post(
+            LIST_URL,
+            _valid_payload(
+                role="other",
+                roleOther="Academic coordinator",
+                intent="plan",
+                studentRange="not-asked",
+                city="Nagpur",
+            ),
+            format="json",
+        )
+        assert response.status_code == 201, response.content
+        lead = DemoRequest.objects.get()
+        assert lead.role_other == "Academic coordinator"
+        assert lead.intent == "plan"
+        assert lead.student_range == "not-asked"
+        assert lead.city == "Nagpur"
+
     def test_email_is_optional(self, api_client: APIClient):
         payload = _valid_payload()
         del payload["emailAddress"]

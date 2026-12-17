@@ -27,6 +27,8 @@ class DemoRequest(TimeStampedModel):
         R_501_1000 = "501-1000", "501 to 1000 students"
         OVER_1000 = "1000-plus", "1000+ students"
         GROUP = "group-3-plus", "Group of 3+ schools"
+        # The ads landing page doesn't ask school size; the caller fills it in.
+        NOT_ASKED = "not-asked", "Not asked yet"
 
     class Role(models.TextChoices):
         # Who filled the form. Asked on the ads landing page so sales can see
@@ -77,6 +79,11 @@ class DemoRequest(TimeStampedModel):
     )
 
     role = models.CharField(max_length=20, choices=Role.choices, blank=True)
+    # What they typed when they picked "Other" as their role.
+    role_other = models.CharField(max_length=100, blank=True)
+    # Their answer to the landing page's opening question (e.g. "ready",
+    # "plan", "exploring"), so the caller knows how warm the lead is.
+    intent = models.CharField(max_length=40, blank=True)
     whatsapp_opt_in = models.BooleanField(default=False)
 
     # Ad attribution — captured on the landing page and stored with the lead so

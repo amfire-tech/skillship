@@ -2,22 +2,30 @@
 
 /*
  * File:    frontend/src/components/lp/StickyCta.tsx
- * Purpose: Phone-only bar that keeps "Book a demo" and "Call" one tap away
- *          once the form at the top has scrolled out of view.
+ * Purpose: Phone-only bar that keeps "Book a demo" and WhatsApp one tap away
+ *          while neither form is on screen.
  * Owner:   Navanish
  */
 
 import { useEffect, useState } from "react";
 import { ContactLink } from "./ContactLink";
 
-export function StickyCta() {
+export function StickyCta({ variant }: { variant: string }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const form = document.getElementById("book");
-    if (!form || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting), { threshold: 0 });
-    io.observe(form);
+    // Hidden while either form is on screen, so it never covers the form.
+    const forms = ["book", "book-final"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    if (forms.length === 0 || !("IntersectionObserver" in window)) return;
+    const inView = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
+        setShow(inView.size === 0);
+      },
+      { threshold: 0 }
+    );
+    forms.forEach((f) => io.observe(f));
     return () => io.disconnect();
   }, []);
 
@@ -35,11 +43,11 @@ export function StickyCta() {
           Book a demo
         </a>
         <ContactLink
-          method="call"
           position="sticky_bar"
+          variant={variant}
           className="flex h-[52px] items-center justify-center rounded-xl border-2 border-[#0F1419] px-5 font-bold text-[#0F1419]"
         >
-          Call
+          WhatsApp
         </ContactLink>
       </div>
     </div>

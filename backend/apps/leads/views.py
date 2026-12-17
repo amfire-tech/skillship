@@ -24,6 +24,7 @@ cause a 500 on the public form.
 from __future__ import annotations
 
 import logging
+import threading
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -68,7 +69,8 @@ def _notify_owner(lead: DemoRequest) -> None:
         f"City:        {lead.city}\n"
         f"Students:    {lead.get_student_range_display()}\n"
         f"Board:       {lead.school_board or '—'}\n"
-        f"Role:        {lead.get_role_display() or '—'}\n"
+        f"Role:        {lead.get_role_display() or '—'}{(' (' + lead.role_other + ')') if lead.role_other else ''}\n"
+        f"Ready?:      {lead.intent or '—'}\n"
         f"Phone:       {lead.phone_number}\n"
         f"WhatsApp OK: {'yes' if lead.whatsapp_opt_in else 'no'}\n"
         f"Email:       {lead.email_address or '—'}\n\n"
@@ -113,7 +115,9 @@ class DemoRequestViewSet(ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         lead = serializer.save()
-        _notify_owner(lead)
+        # Send the alert in the background so a slow mail server never keeps
+        # the visitor waiting on "Sending…" (the lead is already saved).
+        threading.Thread(target=_notify_owner, args=(lead,), daemon=True).start()
         # Echo back the read shape (with id + created_at) so the frontend can
         # confirm receipt without an extra round-trip.
         return Response(

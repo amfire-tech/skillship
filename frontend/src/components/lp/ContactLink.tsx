@@ -2,32 +2,71 @@
 
 /*
  * File:    frontend/src/components/lp/ContactLink.tsx
- * Purpose: Call / WhatsApp links on the ads landing page that also tell GA4
- *          (via the dataLayer) that someone chose to call or message us.
+ * Purpose: WhatsApp links on the ads landing page. The page offers only two
+ *          actions: book a demo, or WhatsApp us (no call button).
  * Owner:   Navanish
+ *
+ * Tracking WhatsApp leads:
+ *   1. Every click pushes `contact_click` (contact_method "whatsapp") to the
+ *      dataLayer, with the same ref code. GTM sends it to GA4 and to a
+ *      secondary Google Ads conversion "WhatsApp click".
+ *   2. The pre-filled message carries a ref code, e.g. "Ref: G-SL-4KD2":
+ *        G  = came from a Google ad (D = direct or other)
+ *        SL = Composite Skill Lab page, LB = lab page
+ *        4KD2 = a code unique to this visitor
+ *      The person answering WhatsApp copies the ref into the lead tracker,
+ *      so every chat can be traced to its source.
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CONTACT } from "./content";
-import { pushDataLayer } from "./attribution";
+import { captureAttribution, pushDataLayer } from "./attribution";
+
+const REF_KEY = "skillship_wa_ref";
+
+function visitorRef(variant: string): string {
+  const a = captureAttribution();
+  const fromAd = Boolean(a.gclid || a.gbraid || a.wbraid);
+  let code = "";
+  try {
+    code = window.sessionStorage.getItem(REF_KEY) ?? "";
+    if (!code) {
+      code = Math.random().toString(36).slice(2, 6).toUpperCase();
+      window.sessionStorage.setItem(REF_KEY, code);
+    }
+  } catch {
+    code = "0000";
+  }
+  return `${fromAd ? "G" : "D"}-${variant === "skill-lab" ? "SL" : "LB"}-${code}`;
+}
+
+export function whatsappHref(message: string) {
+  return `https://wa.me/${CONTACT.whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
 
 export function ContactLink({
-  method,
   position,
+  variant = "lab",
   className,
   children,
 }: {
-  method: "call" | "whatsapp";
   position: string;
+  variant?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const isWa = method === "whatsapp";
+  const [ref, setRef] = useState("");
+  useEffect(() => setRef(visitorRef(variant)), [variant]);
+
+  const message = `${CONTACT.whatsappMessage}${ref ? ` Ref: ${ref}` : ""}`;
   return (
     <a
-      href={isWa ? CONTACT.whatsappHref : CONTACT.phoneHref}
-      {...(isWa ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      onClick={() => pushDataLayer({ event: "contact_click", contact_method: method, contact_position: position })}
+      href={whatsappHref(message)}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() =>
+        pushDataLayer({ event: "contact_click", contact_method: "whatsapp", contact_position: position, whatsapp_ref: ref })
+      }
       className={className}
     >
       {children}
