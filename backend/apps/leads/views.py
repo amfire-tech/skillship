@@ -39,6 +39,7 @@ from apps.common.permissions import IsMainAdmin
 
 from .models import DemoRequest
 from .serializers import DemoRequestCreateSerializer, DemoRequestReadSerializer
+from .sheet import push_to_sheet
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,8 @@ class DemoRequestViewSet(ModelViewSet):
         # Send the alert in the background so a slow mail server never keeps
         # the visitor waiting on "Sending…" (the lead is already saved).
         threading.Thread(target=_notify_owner, args=(lead,), daemon=True).start()
+        # Copy it into the "Skillship Leads" Google Sheet (permanent record).
+        threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
         # Echo back the read shape (with id + created_at) so the frontend can
         # confirm receipt without an extra round-trip.
         return Response(

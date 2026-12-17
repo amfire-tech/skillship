@@ -227,3 +227,10 @@ AI_SERVICE_INTERNAL_KEY = os.environ.get("AI_SERVICE_INTERNAL_KEY", "change-me-s
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@skillship.in")
+
+# ── Leads Google Sheet ────────────────────────────────────────────────────────
+# Each new demo request is also appended to the "Skillship Leads" sheet by a
+# Google Cloud service account (apps/leads/sheet.py). Both empty = off.
+# LEADS_SHEET_SA_JSON is the service account key file, base64-encoded.
+LEADS_SHEET_ID = os.environ.get("LEADS_SHEET_ID", "")
+LEADS_SHEET_SA_JSON = os.environ.get("LEADS_SHEET_SA_JSON", "")
