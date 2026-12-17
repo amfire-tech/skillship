@@ -251,3 +251,36 @@ class TestAdminTriage:
         assert lead.school_name == "Original Name"
         assert lead.email_address == "real@real.test"
         assert lead.status == "CONVERTED"
+
+
+def _make_lead() -> DemoRequest:
+    return DemoRequest.objects.create(
+        school_name="Test School",
+        principal_name="Test Lead",
+        city="Pune",
+        student_range=DemoRequest.StudentRange.UP_TO_250,
+        phone_number="9000000001",
+    )
+
+
+@pytest.mark.django_db
+class TestDelete:
+    def test_main_admin_can_delete(self, api_client, main_admin, password, login):
+        lead = _make_lead()
+        login(api_client, main_admin, password)
+        response = api_client.delete(f"{LIST_URL}{lead.id}/")
+        assert response.status_code == 204
+        assert not DemoRequest.objects.filter(id=lead.id).exists()
+
+    def test_anonymous_cannot_delete(self, api_client: APIClient):
+        lead = _make_lead()
+        response = api_client.delete(f"{LIST_URL}{lead.id}/")
+        assert response.status_code == 401
+        assert DemoRequest.objects.filter(id=lead.id).exists()
+
+    def test_principal_cannot_delete(self, api_client, principal_a, password, login):
+        lead = _make_lead()
+        login(api_client, principal_a, password)
+        response = api_client.delete(f"{LIST_URL}{lead.id}/")
+        assert response.status_code == 403
+        assert DemoRequest.objects.filter(id=lead.id).exists()

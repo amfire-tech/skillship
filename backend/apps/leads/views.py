@@ -8,8 +8,10 @@ Endpoints (mounted under /api/v1/demo-requests/):
     GET     /                  — MAIN_ADMIN only. List leads (paginated).
     GET     /{id}/             — MAIN_ADMIN only. Retrieve one lead.
     PATCH   /{id}/             — MAIN_ADMIN only. Update status / triage_notes.
+    DELETE  /{id}/             — MAIN_ADMIN only. Removes a test or spam entry.
 
-DELETE is intentionally omitted: we never delete leads, we mark them LOST.
+Real leads should be marked LOST, not deleted. DELETE exists only so the
+Main Admin can clear test and spam entries; the panel asks before deleting.
 
 Throttling: the DRF anon throttle (30/min) already protects the public POST.
 We do not stack a custom throttle on top — one rate limit is enough, and the
@@ -97,7 +99,7 @@ class DemoRequestViewSet(ModelViewSet):
     """Public-create + admin-read viewset for demo / sales leads."""
 
     queryset = DemoRequest.objects.all().order_by("-created_at")
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
     lookup_field = "id"
 
     def get_serializer_class(self):
