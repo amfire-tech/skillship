@@ -2,8 +2,9 @@
 
 /*
  * File:    frontend/src/components/lp/ContactLink.tsx
- * Purpose: WhatsApp links on the ads landing page. The page offers only two
- *          actions: book a demo, or WhatsApp us (no call button).
+ * Purpose: A WhatsApp link that tracks the click. Used after a lead is saved
+ *          ("Continue on WhatsApp", with the lead's details typed in) and as
+ *          the fallback if the form fails to send.
  * Owner:   Navanish
  *
  * Tracking WhatsApp leads:
@@ -47,18 +48,21 @@ export function whatsappHref(message: string) {
 export function ContactLink({
   position,
   variant = "lab",
+  message: customMessage,
   className,
   children,
 }: {
   position: string;
   variant?: string;
+  /** A ready message (e.g. the lead's details); replaces the default text. */
+  message?: string;
   className?: string;
   children: ReactNode;
 }) {
   const [ref, setRef] = useState("");
   useEffect(() => setRef(visitorRef(variant)), [variant]);
 
-  const message = `${CONTACT.whatsappMessage}${ref ? ` Ref: ${ref}` : ""}`;
+  const message = customMessage ?? `${CONTACT.whatsappMessage}${ref ? ` Ref: ${ref}` : ""}`;
   return (
     <a
       href={whatsappHref(message)}

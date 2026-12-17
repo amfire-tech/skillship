@@ -2,15 +2,14 @@
 
 /*
  * File:    frontend/src/components/lp/StickyCta.tsx
- * Purpose: Phone-only bar that keeps "Book a demo" and WhatsApp one tap away
- *          while neither form is on screen.
+ * Purpose: Phone-only bar that keeps "Book a demo" one tap away while
+ *          neither form is on screen. One button only.
  * Owner:   Navanish
  */
 
 import { useEffect, useState } from "react";
-import { ContactLink } from "./ContactLink";
 
-export function StickyCta({ variant }: { variant: string }) {
+export function StickyCta() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -42,13 +41,6 @@ export function StickyCta({ variant }: { variant: string }) {
         >
           Book a demo
         </a>
-        <ContactLink
-          position="sticky_bar"
-          variant={variant}
-          className="flex h-[52px] items-center justify-center rounded-xl border-2 border-[#0F1419] px-5 font-bold text-[#0F1419]"
-        >
-          WhatsApp
-        </ContactLink>
       </div>
     </div>
   );

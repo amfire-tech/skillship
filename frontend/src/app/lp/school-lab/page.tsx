@@ -54,7 +54,7 @@ import {
 } from "lucide-react";
 import { LeadForm } from "@/components/lp/LeadForm";
 import { StickyCta } from "@/components/lp/StickyCta";
-import { ContactLink } from "@/components/lp/ContactLink";
+import { WhatsAppFirst } from "@/components/lp/WhatsAppFirst";
 import { VideoPlayer } from "@/components/lp/VideoPlayer";
 import { ReadyCheck } from "@/components/lp/ReadyCheck";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
@@ -170,14 +170,12 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
 
   return (
     <div className={`${display.variable} ${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light]`}>
-      {/* Top bar: the logo and WhatsApp. No menu, no call button. */}
+      {/* Top bar: the logo, "WhatsApp us" (form first, then WhatsApp) and Book a demo. */}
       <header className="sticky top-0 z-30 bg-[#0F1419]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Image src="/brand/skillship-lockup-on-dark.svg" alt="Skillship" width={132} height={32} priority className="h-8 w-auto" />
           <div className="flex gap-2">
-            <ContactLink position="top_bar" variant={variant} className="inline-flex h-10 items-center rounded-full border border-[#ffffff33] px-4 text-sm font-bold text-[#fff]">
-              WhatsApp
-            </ContactLink>
+            <WhatsAppFirst className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#ffffff33] px-4 text-sm font-bold text-[#fff]" />
             <a href="#book" className="hidden h-10 items-center rounded-full bg-[#F39C32] px-4 text-sm font-extrabold text-[#0F1419] sm:inline-flex">
               Book a demo
             </a>
@@ -590,13 +588,6 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
               <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
                 Tap an answer. Add your details. We reach you {CONTACT.callbackPromise} and fix a time that suits you.
               </p>
-              <ContactLink
-                position="final"
-                variant={variant}
-                className="mt-6 inline-flex h-[52px] items-center rounded-xl border-2 border-[#ffffff55] px-5 font-bold text-[#fff]"
-              >
-                Prefer WhatsApp? Message us
-              </ContactLink>
             </div>
             <div id="book-final">
               <LeadForm variant={variant} idPrefix="final" />
@@ -616,7 +607,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
         </div>
       </footer>
 
-      <StickyCta variant={variant} />
+      <StickyCta />
     </div>
   );
 }

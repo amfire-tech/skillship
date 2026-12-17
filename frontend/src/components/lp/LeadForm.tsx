@@ -10,6 +10,11 @@
  * in. The heading asks the page's question (deadline / next session) and the
  * button answers it: "Yes, book my demo".
  *
+ * WhatsApp: after a lead is saved, the thank-you screen offers "Continue on
+ * WhatsApp" with the lead's details already typed in. If the visitor came
+ * through the top bar's "WhatsApp us" button, WhatsApp opens by itself.
+ * Either way the lead is saved first, so no WhatsApp chat is lost.
+ *
  * Tracking contract (Google Tag Manager container GTM-NT4S9MZF):
  *   - `lead_form_start` fires on the first tap or keystroke.
  *   - `generate_lead` fires ONCE per saved lead, only after the backend
@@ -22,7 +27,21 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { CITIES, CONTACT, QUESTION, ROLES, type Variant } from "./content";
 import { captureAttribution, pushDataLayer, type Attribution } from "./attribution";
-import { ContactLink } from "./ContactLink";
+import { ContactLink, whatsappHref } from "./ContactLink";
+import { WA_INTENT_EVENT, WA_INTENT_KEY } from "./WhatsAppFirst";
+
+type Saved = { name: string; phone: string; message: string };
+
+/** The WhatsApp message carrying the lead's own details. */
+function leadMessage(f: { name: string; roleLabel: string; school: string; city: string; phone: string; ref: string }) {
+  return [
+    "Hello Skillship, I'd like to book a demo for my school.",
+    `Name: ${f.name} (${f.roleLabel})`,
+    `School: ${f.school}, ${f.city}`,
+    `Mobile: +91 ${f.phone}`,
+    `Ref: ${f.ref}`,
+  ].join("\n");
+}
 
 type Fields = {
   intent: string;
@@ -70,6 +89,9 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
   const [serverError, setServerError] = useState(false);
   const [done, setDone] = useState(false);
   const [attribution, setAttribution] = useState<Attribution>({});
+  const [waMessage, setWaMessage] = useState("");
+  const [waIntent, setWaIntent] = useState(false);
+  const [glow, setGlow] = useState(false);
   const started = useRef(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const q = QUESTION[variant];
@@ -81,8 +103,9 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
     const showDone = (saved: string | null) => {
       if (!saved) return;
       try {
-        const v = JSON.parse(saved) as { name: string; phone: string };
+        const v = JSON.parse(saved) as Saved;
         setFields((f) => ({ ...f, name: v.name, phone: v.phone }));
+        setWaMessage(v.message ?? "");
         setDone(true);
       } catch {
         /* ignore a malformed value */
@@ -91,8 +114,27 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
     showDone(window.sessionStorage.getItem(DONE_KEY));
     const onDone = () => showDone(window.sessionStorage.getItem(DONE_KEY));
     window.addEventListener(DONE_EVENT, onDone);
-    return () => window.removeEventListener(DONE_EVENT, onDone);
-  }, []);
+
+    // "WhatsApp us" in the top bar: remember it, and light up the top form.
+    try {
+      setWaIntent(window.sessionStorage.getItem(WA_INTENT_KEY) === "1");
+    } catch {
+      /* storage blocked */
+    }
+    const onIntent = () => {
+      setWaIntent(true);
+      if (idPrefix === "hero") {
+        setGlow(true);
+        window.setTimeout(() => setGlow(false), 2500);
+        window.setTimeout(() => document.getElementById(`${idPrefix}-role`)?.focus({ preventScroll: true }), 600);
+      }
+    };
+    window.addEventListener(WA_INTENT_EVENT, onIntent);
+    return () => {
+      window.removeEventListener(DONE_EVENT, onDone);
+      window.removeEventListener(WA_INTENT_EVENT, onIntent);
+    };
+  }, [idPrefix]);
 
   function markStarted() {
     if (started.current) return;
@@ -174,9 +216,29 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
           user_data: { phone_number: `+91${phone}` },
         });
       }
-      window.sessionStorage.setItem(DONE_KEY, JSON.stringify({ name: fields.name.trim(), phone }));
+      const roleLabel =
+        fields.role === "other" ? fields.roleOther.trim() : ROLES.find((r) => r.value === fields.role)?.label ?? "";
+      const message = leadMessage({
+        name: fields.name.trim(),
+        roleLabel,
+        school: fields.school.trim(),
+        city,
+        phone,
+        ref: `L-${(lead.id ?? "").slice(0, 6).toUpperCase()}`,
+      });
+      const saved: Saved = { name: fields.name.trim(), phone, message };
+      window.sessionStorage.setItem(DONE_KEY, JSON.stringify(saved));
       window.dispatchEvent(new Event(DONE_EVENT));
+      setWaMessage(message);
       setDone(true);
+      // Came through "WhatsApp us": open WhatsApp by itself, after a pause so
+      // the conversion tag has time to send. The button below is the backup.
+      if (waIntent) {
+        pushDataLayer({ event: "whatsapp_redirect", lead_id: lead.id });
+        window.setTimeout(() => {
+          window.location.href = whatsappHref(message);
+        }, 1200);
+      }
       requestAnimationFrame(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } catch {
       setServerError(true);
@@ -208,17 +270,32 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
         <ContactLink
           position="thank_you"
           variant={variant}
-          className="mt-4 flex h-[52px] items-center justify-center rounded-xl border-2 border-[#0F1419] font-bold"
+          message={waMessage || undefined}
+          className="mt-4 flex h-[56px] items-center justify-center gap-2 rounded-xl bg-[#25D366] text-[17px] font-extrabold text-[#0F1419]"
         >
-          Can&apos;t wait? WhatsApp us now
+          <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden>
+            <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4Z" />
+          </svg>
+          {waIntent ? "Opening WhatsApp…" : "Continue on WhatsApp"}
         </ContactLink>
+        <p className="mt-2 text-center text-[14px] text-[#4A5560]">Your details are already typed in. Just tap Send.</p>
       </div>
     );
   }
 
   return (
     <div ref={boxRef}>
-      <form onSubmit={submit} noValidate className={`relative ${card}`} aria-labelledby={id("title")}>
+      <form
+        onSubmit={submit}
+        noValidate
+        className={`relative ${card} transition-shadow duration-300 ${glow ? "ring-4 ring-[#25D366]" : ""}`}
+        aria-labelledby={id("title")}
+      >
+        {waIntent && (
+          <p className="mb-3 rounded-xl bg-[#e8f9ef] px-3 py-2 text-[14px] font-semibold text-[#0F1419]">
+            Fill this in first. WhatsApp opens right after, with your details ready.
+          </p>
+        )}
         <h2 id={id("title")} className="[font-family:var(--lp-display)] text-[22px] font-extrabold leading-tight">
           {q.ask}
         </h2>
