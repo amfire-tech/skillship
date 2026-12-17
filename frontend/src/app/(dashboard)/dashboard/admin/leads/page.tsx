@@ -147,6 +147,29 @@ export default function DemoRequestsPage() {
     }
   }
 
+  /** Delete a test or spam entry. Real leads should be marked Lost instead. */
+  async function deleteLead(lead: DemoRequest) {
+    const ok = window.confirm(
+      `Delete "${lead.school_name}" (${lead.principal_name}) for good?\n\n` +
+      "This cannot be undone. Use it for test or spam entries. For a real school that said no, mark it Lost instead."
+    );
+    if (!ok) return;
+    const token = await getToken();
+    if (!token) { toast("Session expired", "error"); return; }
+    try {
+      const res = await fetch(`${API_BASE}/demo-requests/${lead.id}/`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok && res.status !== 404) throw new Error();
+      setLeads((prev) => prev.filter((l) => l.id !== lead.id));
+      if (active?.id === lead.id) setActive(null);
+      toast(`${lead.school_name} deleted`, "success");
+    } catch {
+      toast("Failed to delete", "error");
+    }
+  }
+
   async function saveTriage() {
     if (!active) return;
     setSaving(true);
@@ -311,6 +334,7 @@ export default function DemoRequestsPage() {
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1 text-xs">
                           <button onClick={() => openLead(lead)} className="inline-flex min-h-8 items-center rounded-md px-2.5 py-1.5 font-semibold text-primary transition-colors hover:bg-primary/10 hover:text-primary-700 focus:outline-none focus:ring-2 focus:ring-primary/20">View</button>
+                          <button onClick={() => deleteLead(lead)} aria-label={`Delete ${lead.school_name}`} className="inline-flex min-h-8 items-center rounded-md px-2.5 py-1.5 font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200">Delete</button>
                         </div>
                       </td>
                     </motion.tr>
@@ -411,6 +435,11 @@ export default function DemoRequestsPage() {
                   {saving ? "Saving…" : "Save"}
                 </button>
               </div>
+
+              <button onClick={() => deleteLead(active)}
+                className="mt-4 w-full text-center text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+                Delete this request
+              </button>
             </motion.div>
           </motion.div>
         )}
