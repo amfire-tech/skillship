@@ -9,7 +9,7 @@
  *   - No prices, no payment terms, never "free". Price comes after the demo.
  *   - Never "CBSE-approved" (CBSE approves no vendor), never "compulsory".
  *   - "11 labs", never 18. PCB: "India's only" with its basis line.
- *   - Skillship 2.0 app features are labelled "new for the 2027–28 session".
+ *   - Never "guaranteed". Never say when the app or software will be ready.
  *   - No call button: the page offers a demo or WhatsApp.
  */
 
@@ -151,7 +151,7 @@ export const PCB_FACTS = [
   { value: "10", label: "sensor kits" },
 ];
 
-/** Skillship 2.0: the app for the 2027–28 session (Skillship 2.0 proposal). */
+/** The Skillship app (Skillship 2.0 proposal). No dates on the page. */
 export const APP = [
   {
     who: "Parents",
@@ -182,22 +182,22 @@ export const COMPARE: { row: string; lab: Mark; app: Mark; us: Mark; note?: stri
   { row: "Lab, teachers and software from one team", lab: "part", app: "no", us: "yes" },
   { row: "AI software for students", lab: "part", app: "part", us: "yes" },
   { row: "AI career plan for every student", lab: "no", app: "no", us: "yes" },
-  { row: "Parent app with a monthly lab report", lab: "no", app: "yes", us: "yes", note: "2027–28" },
-  { row: "Project portfolio for every child", lab: "no", app: "no", us: "yes", note: "2027–28" },
-  { row: "One-click CBSE CT & AI proof pack", lab: "no", app: "no", us: "yes", note: "2027–28" },
+  { row: "Parent app with a monthly lab report", lab: "no", app: "yes", us: "yes" },
+  { row: "Project portfolio for every child", lab: "no", app: "no", us: "yes" },
+  { row: "One-click CBSE CT & AI proof pack", lab: "no", app: "no", us: "yes" },
   { row: "PCB Manufacturing Lab", lab: "no", app: "no", us: "yes" },
   { row: "Repairs and upkeep included", lab: "part", app: "no", us: "yes" },
 ];
 
 export const PROMISES = [
   {
-    title: "Best price in the market.",
-    accent: "Guaranteed.",
-    body: "Compare us with anyone for the same lab, teachers and software. Our price will be the best.",
+    title: "The best price",
+    accent: "in the market.",
+    body: "Compare us with anyone for the same lab, teachers and software. You won't find a better price.",
   },
   {
-    title: "Quality you can hold us to.",
-    accent: "Guaranteed.",
+    title: "Quality we",
+    accent: "stand behind.",
     body: "If the lab, the teacher or the classes fall short of what we agreed, we put it right at our cost.",
   },
 ];
@@ -216,15 +216,15 @@ export const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "It depends on your school and the labs you choose, so we share the price after the demo. One promise: the best price in the market, guaranteed.",
+    a: "It depends on your school and the labs you choose, so we share the price after the demo. One promise: you get the best price in the market.",
   },
   {
     q: "Do we need to hire a teacher for the lab?",
     a: "No. A trained Skillship teacher runs the lab classes on your campus. We also train your teachers in AI.",
   },
   {
-    q: "Is the software ready?",
-    a: "Code4AI and AI Career Copilot are ready today. The Skillship app for parents, students and principals comes for the 2027–28 session, on iPhone, Android and the web.",
+    q: "What software comes with it?",
+    a: "Code4AI for coding and AI projects, AI Career Copilot for a career plan for every student, and the Skillship app for parents, students and principals, on iPhone, Android and the web.",
   },
   {
     q: "How much space does the lab need?",

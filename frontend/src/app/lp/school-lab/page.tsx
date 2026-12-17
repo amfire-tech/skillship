@@ -12,12 +12,13 @@
  * The story, top to bottom:
  *   1 Hero: the words they searched + an easy first question (the form)
  *   2 Logos: others already trust us
+ *   2b Video (80 s, tap to play): the pitch, high up, linked from the hero
  *   3 Why now: three dated facts (the deadline is real)
  *   4 Self-check: "is your school an AI school yet?" (their own gaps)
  *   5 The big idea: an AI School = lab + teachers + software, we give all three
- *   6 Video, 7 the 11 labs, 8 the PCB lab (proof, in pictures)
- *   9 The app for the 2027–28 session (software others don't have)
- *  10 How it works, 11 comparison (10 rows), 12 two guarantees
+ *   6 the 11 labs, 8 the PCB lab (proof, in pictures)
+ *   9 The Skillship app (software others don't have)
+ *  10 How it works, 11 comparison (10 rows), 12 two promises
  *  13 FAQ, 14 the question again with the form
  * Research behind the order: growth/03-ads/google-launch/research/08.
  * Every section ends with a way to book.
@@ -200,6 +201,12 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
               <p className="mt-4 inline-flex rounded-full border border-[#ffffff26] px-3 py-1.5 text-[14px] font-semibold text-[#f4f1ea] lg:hidden">
                 100+ schools · 50,000+ students · 11 labs
               </p>
+              {HAS_VIDEO && (
+                <a href="#video" className="mt-4 flex w-fit items-center gap-2 text-[15px] font-bold text-[#F39C32] lg:mt-5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F39C32] text-[#0F1419]" aria-hidden>▶</span>
+                  Watch the 80-second video
+                </a>
+              )}
               <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] sm:block">
                 {HERO_POINTS.map((t) => (
                   <li key={t} className="flex items-center gap-2">
@@ -242,7 +249,32 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 3 · Why now: three dated facts. Real urgency, no countdown tricks. */}
+        {/* 3 · Video, high on the page: the founder-style pitch in 80 seconds.
+            Tap to play, never autoplay. Shown only when the file is on the server. */}
+        {HAS_VIDEO && (
+          <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-14 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
+            <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
+              <div>
+                <Kicker dark>Watch first</Kicker>
+                <Title id="video-title" dark>
+                  The whole idea, <span className={ACCENT}>in 80 seconds.</span>
+                </Title>
+                <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
+                  The CBSE deadline, the 11 labs, and the three things we do for your school: set up the lab, give you a trained
+                  teacher, and bring the AI software.
+                </p>
+                <a href="#book" className="mt-6 hidden h-[52px] items-center justify-center rounded-xl bg-[#F39C32] px-6 text-[17px] font-extrabold text-[#0F1419] md:inline-flex">
+                  Book a demo →
+                </a>
+              </div>
+              <div className="mx-auto w-full max-w-[300px] md:max-w-none">
+                <VideoPlayer src={VIDEOS.lab.src} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4 · Why now: three dated facts. Real urgency, no countdown tricks. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="now-title">
           <div className="mx-auto max-w-6xl">
             <Kicker>Why now</Kicker>
@@ -321,29 +353,8 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 6 · Video (shown only when the file is on the server). */}
-        {HAS_VIDEO && (
-          <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="video-title">
-            <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
-              <div>
-                <Kicker>See it for yourself</Kicker>
-                <Title id="video-title">
-                  The whole idea, <span className={ACCENT}>in 80 seconds.</span>
-                </Title>
-                <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed text-[#4A5560]">
-                  The CBSE deadline, the 11 labs, and the three things we do for your school: set up the lab, give you a teacher, and
-                  bring the AI software.
-                </p>
-              </div>
-              <div className="mx-auto w-full max-w-[300px] md:max-w-none">
-                <VideoPlayer src={VIDEOS.lab.src} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
-              </div>
-            </div>
-          </section>
-        )}
-
         {/* 7 · The 11 labs, with real photos. */}
-        <section className={`${HAS_VIDEO ? "" : "bg-[#fff]"} px-5 py-14 sm:py-20`} aria-labelledby="labs-title">
+        <section className="px-5 py-14 sm:py-20" aria-labelledby="labs-title">
           <div className="mx-auto max-w-6xl">
             <Kicker>The lab</Kicker>
             <Title id="labs-title">
@@ -413,16 +424,16 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 9 · Software: what's ready now and the app for the 2027–28 session. */}
+        {/* 9 · Software: the Skillship app. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="app-title">
           <div className="mx-auto max-w-6xl">
-            <Kicker>The software · New for the 2027–28 session</Kicker>
+            <Kicker>The software</Kicker>
             <Title id="app-title">
               The Skillship app. <span className={ACCENT}>Your lab, in every home.</span>
             </Title>
             <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-[#4A5560]">
               When parents can see what their child builds, they value your school more. One app for parents, students and you. On
-              iPhone, Android and the web. Code4AI and AI Career Copilot are ready today.
+              iPhone, Android and the web, along with Code4AI and AI Career Copilot.
             </p>
             <ul className="mt-8 grid gap-4 md:grid-cols-3">
               {APP.map((a) => {
@@ -506,7 +517,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
           </div>
         </section>
 
-        {/* 11 · Two guarantees. */}
+        {/* 11 · Two promises. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="promise-title">
           <div className="mx-auto max-w-5xl">
             <Kicker>Our promise</Kicker>
