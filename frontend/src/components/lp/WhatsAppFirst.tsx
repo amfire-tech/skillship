@@ -6,15 +6,40 @@
  *          WhatsApp straight away: it takes the visitor to the demo form,
  *          and once the form is sent, WhatsApp opens with their details.
  *          So every WhatsApp chat is also a saved lead with its ad click ID.
+ *          A link with `?wa=1` (the "WhatsApp Us Now" ad sitelink) does the
+ *          same on arrival: the form comes first, then WhatsApp opens.
  * Owner:   Navanish
  */
 
+import { useEffect } from "react";
 import { pushDataLayer } from "./attribution";
 
 export const WA_INTENT_KEY = "skillship_wa_intent";
 export const WA_INTENT_EVENT = "skillship:wa-intent";
 
 export function WhatsAppFirst({ className }: { className?: string }) {
+  // Arrived through a `?wa=1` link: switch the forms to "WhatsApp after
+  // submit" and take the visitor to the top form. Its own event name, not
+  // `contact_click`, so the "WhatsApp click" conversion only counts real taps.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("wa") !== "1") return;
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(WA_INTENT_KEY) === "1";
+      window.sessionStorage.setItem(WA_INTENT_KEY, "1");
+    } catch {
+      /* storage blocked: the event below still switches the forms */
+    }
+    // Once per visit (a reload, or React running the effect twice, adds none).
+    if (!seen) pushDataLayer({ event: "whatsapp_link_arrival" });
+    // Next frame, so the forms' listeners are attached before the event fires.
+    const t = window.setTimeout(() => {
+      window.dispatchEvent(new Event(WA_INTENT_EVENT));
+      document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <a
       href="#book"
