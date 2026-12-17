@@ -6,13 +6,12 @@
  *          screen that replaces it after a successful submit.
  * Owner:   Navanish
  *
- * Two steps:
- *   1. One easy question with three answers (a small "yes" first makes the
- *      next step easier to say yes to). Every answer leads to step 2.
- *   2. Role, name, mobile, school, city. "Other" opens a box to type in.
+ * One step: role, name, mobile, school, city. "Other" opens a box to type
+ * in. The heading asks the page's question (deadline / next session) and the
+ * button answers it: "Yes, book my demo".
  *
  * Tracking contract (Google Tag Manager container GTM-NT4S9MZF):
- *   - `lead_form_start` fires on the first answer.
+ *   - `lead_form_start` fires on the first tap or keystroke.
  *   - `generate_lead` fires ONCE per saved lead, only after the backend
  *     returns 201, with user_data (phone) for enhanced conversions and
  *     `transaction_id` = the lead id, so Google never counts a lead twice.
@@ -66,7 +65,6 @@ function FieldError({ id, text }: { id: string; text?: string }) {
 
 export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPrefix?: string }) {
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [step, setStep] = useState<1 | 2>(1);
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState(false);
@@ -106,11 +104,6 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
     markStarted();
     setFields((f) => ({ ...f, [key]: value }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
-  }
-
-  function answer(value: string) {
-    set("intent", value);
-    setStep(2);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -226,178 +219,144 @@ export function LeadForm({ variant, idPrefix = "lp" }: { variant: Variant; idPre
   return (
     <div ref={boxRef}>
       <form onSubmit={submit} noValidate className={`relative ${card}`} aria-labelledby={id("title")}>
-        <div className="flex items-center justify-between text-[13px] font-semibold text-[#4A5560]">
-          <span>Book a demo · Step {step} of 2</span>
-          <span className="flex gap-1" aria-hidden>
-            <span className="h-1.5 w-8 rounded-full bg-[#F39C32]" />
-            <span className={`h-1.5 w-8 rounded-full ${step === 2 ? "bg-[#F39C32]" : "bg-[#e6dfd0]"}`} />
-          </span>
+        <h2 id={id("title")} className="[font-family:var(--lp-display)] text-[22px] font-extrabold leading-tight">
+          {q.ask}
+        </h2>
+        <p className="mt-1 text-[15px] text-[#4A5560]">Book a demo. We reach you {CONTACT.callbackPromise}.</p>
+
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-[15px] font-semibold">I am the</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {ROLES.map((r, i) => {
+              const on = fields.role === r.value;
+              return (
+                <label
+                  key={r.value}
+                  className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-[15px] font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0F1419] ${
+                    on ? "border-[#0F1419] bg-[#0F1419] text-[#fff]" : "border-[#d9d2c3] bg-[#fff] hover:border-[#0F1419]"
+                  }`}
+                >
+                  <input
+                    id={i === 0 ? id("role") : undefined}
+                    type="radio"
+                    name={id("role")}
+                    value={r.value}
+                    checked={on}
+                    onChange={() => set("role", r.value)}
+                    className="sr-only"
+                  />
+                  {r.label}
+                </label>
+              );
+            })}
+          </div>
+          <FieldError id={id("role-error")} text={errors.role} />
+          {fields.role === "other" && (
+            <div className="mt-2">
+              <label htmlFor={id("roleOther")} className="sr-only">Your role</label>
+              <input
+                id={id("roleOther")}
+                placeholder="Type your role, e.g. Coordinator"
+                value={fields.roleOther}
+                onChange={(e) => set("roleOther", e.target.value)}
+                aria-invalid={Boolean(errors.roleOther)}
+                className={`${inputBase} ${errors.roleOther ? "border-[#b42318]" : "border-[#d9d2c3]"}`}
+              />
+              <FieldError id={id("roleOther-error")} text={errors.roleOther} />
+            </div>
+          )}
+        </fieldset>
+
+        <div className="mt-4">
+          <label htmlFor={id("name")} className="mb-1.5 block text-[15px] font-semibold">Your name</label>
+          <input id={id("name")} autoComplete="name" value={fields.name} onChange={(e) => set("name", e.target.value)} aria-invalid={Boolean(errors.name)} className={`${inputBase} ${errors.name ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
+          <FieldError id={id("name-error")} text={errors.name} />
         </div>
 
-        {step === 1 ? (
-          <>
-            <h2 id={id("title")} className="mt-3 [font-family:var(--lp-display)] text-[22px] font-extrabold leading-tight">
-              {q.ask}
-            </h2>
-            <div className="mt-4 grid gap-2">
-              {q.answers.map((a) => (
-                <button
-                  key={a.value}
-                  type="button"
-                  onClick={() => answer(a.value)}
-                  className="flex min-h-[56px] items-center justify-between rounded-xl border-2 border-[#d9d2c3] bg-[#fff] px-4 text-left text-[16px] font-bold transition-colors hover:border-[#0F1419] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]"
-                >
-                  {a.label}
-                  <span aria-hidden className="text-[#F39C32]">→</span>
-                </button>
+        <div className="mt-4">
+          <label htmlFor={id("phone")} className="mb-1.5 block text-[15px] font-semibold">Mobile number</label>
+          <div className={`flex h-[52px] items-center rounded-xl border-2 bg-[#fff] focus-within:border-[#0F1419] ${errors.phone ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
+            <span className="pl-4 pr-2 text-base font-semibold text-[#4A5560]" aria-hidden>+91</span>
+            <input
+              id={id("phone")}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="98765 43210"
+              maxLength={14}
+              aria-invalid={Boolean(errors.phone)}
+              value={fields.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              className="h-full w-full rounded-r-xl bg-transparent pr-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:outline-none"
+            />
+          </div>
+          <FieldError id={id("phone-error")} text={errors.phone} />
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+          <div>
+            <label htmlFor={id("school")} className="mb-1.5 block text-[15px] font-semibold">School name</label>
+            <input id={id("school")} autoComplete="organization" value={fields.school} onChange={(e) => set("school", e.target.value)} aria-invalid={Boolean(errors.school)} className={`${inputBase} ${errors.school ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
+            <FieldError id={id("school-error")} text={errors.school} />
+          </div>
+          <div>
+            <label htmlFor={id("city")} className="mb-1.5 block text-[15px] font-semibold">City</label>
+            <select id={id("city")} value={fields.city} onChange={(e) => set("city", e.target.value)} aria-invalid={Boolean(errors.city)} className={`${inputBase} px-3 ${errors.city ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
+              <option value="">Choose</option>
+              {CITIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
               ))}
-            </div>
-            <p className="mt-3 text-[14px] text-[#4A5560]">{q.note}</p>
-          </>
-        ) : (
-          <>
-            <h2 id={id("title")} className="mt-3 [font-family:var(--lp-display)] text-[22px] font-extrabold leading-tight">
-              {q.answers.find((a) => a.value === fields.intent)?.reply ?? "Good. Where can we reach you?"}
-            </h2>
-            <p className="mt-1 text-[15px] text-[#4A5560]">Takes 20 seconds. We reach you {CONTACT.callbackPromise}.</p>
-
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-[15px] font-semibold">I am the</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {ROLES.map((r, i) => {
-                  const on = fields.role === r.value;
-                  return (
-                    <label
-                      key={r.value}
-                      className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-[15px] font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0F1419] ${
-                        on ? "border-[#0F1419] bg-[#0F1419] text-[#fff]" : "border-[#d9d2c3] bg-[#fff] hover:border-[#0F1419]"
-                      }`}
-                    >
-                      <input
-                        id={i === 0 ? id("role") : undefined}
-                        type="radio"
-                        name={id("role")}
-                        value={r.value}
-                        checked={on}
-                        onChange={() => set("role", r.value)}
-                        className="sr-only"
-                      />
-                      {r.label}
-                    </label>
-                  );
-                })}
-              </div>
-              <FieldError id={id("role-error")} text={errors.role} />
-              {fields.role === "other" && (
-                <div className="mt-2">
-                  <label htmlFor={id("roleOther")} className="sr-only">Your role</label>
-                  <input
-                    id={id("roleOther")}
-                    placeholder="Type your role, e.g. Coordinator"
-                    value={fields.roleOther}
-                    onChange={(e) => set("roleOther", e.target.value)}
-                    aria-invalid={Boolean(errors.roleOther)}
-                    className={`${inputBase} ${errors.roleOther ? "border-[#b42318]" : "border-[#d9d2c3]"}`}
-                  />
-                  <FieldError id={id("roleOther-error")} text={errors.roleOther} />
-                </div>
-              )}
-            </fieldset>
-
-            <div className="mt-4">
-              <label htmlFor={id("name")} className="mb-1.5 block text-[15px] font-semibold">Your name</label>
-              <input id={id("name")} autoComplete="name" value={fields.name} onChange={(e) => set("name", e.target.value)} aria-invalid={Boolean(errors.name)} className={`${inputBase} ${errors.name ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
-              <FieldError id={id("name-error")} text={errors.name} />
-            </div>
-
-            <div className="mt-4">
-              <label htmlFor={id("phone")} className="mb-1.5 block text-[15px] font-semibold">Mobile number</label>
-              <div className={`flex h-[52px] items-center rounded-xl border-2 bg-[#fff] focus-within:border-[#0F1419] ${errors.phone ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
-                <span className="pl-4 pr-2 text-base font-semibold text-[#4A5560]" aria-hidden>+91</span>
-                <input
-                  id={id("phone")}
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  placeholder="98765 43210"
-                  maxLength={14}
-                  aria-invalid={Boolean(errors.phone)}
-                  value={fields.phone}
-                  onChange={(e) => set("phone", e.target.value)}
-                  className="h-full w-full rounded-r-xl bg-transparent pr-4 text-base text-[#0F1419] placeholder:text-[#8a929b] focus:outline-none"
-                />
-              </div>
-              <FieldError id={id("phone-error")} text={errors.phone} />
-            </div>
-
-            <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr]">
-              <div>
-                <label htmlFor={id("school")} className="mb-1.5 block text-[15px] font-semibold">School name</label>
-                <input id={id("school")} autoComplete="organization" value={fields.school} onChange={(e) => set("school", e.target.value)} aria-invalid={Boolean(errors.school)} className={`${inputBase} ${errors.school ? "border-[#b42318]" : "border-[#d9d2c3]"}`} />
-                <FieldError id={id("school-error")} text={errors.school} />
-              </div>
-              <div>
-                <label htmlFor={id("city")} className="mb-1.5 block text-[15px] font-semibold">City</label>
-                <select id={id("city")} value={fields.city} onChange={(e) => set("city", e.target.value)} aria-invalid={Boolean(errors.city)} className={`${inputBase} px-3 ${errors.city ? "border-[#b42318]" : "border-[#d9d2c3]"}`}>
-                  <option value="">Choose</option>
-                  {CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-                <FieldError id={id("city-error")} text={errors.city} />
-              </div>
-            </div>
-            {fields.city === OTHER_CITY && (
-              <div className="mt-2">
-                <label htmlFor={id("cityOther")} className="sr-only">Your city</label>
-                <input
-                  id={id("cityOther")}
-                  autoComplete="address-level2"
-                  placeholder="Type your city"
-                  value={fields.cityOther}
-                  onChange={(e) => set("cityOther", e.target.value)}
-                  aria-invalid={Boolean(errors.cityOther)}
-                  className={`${inputBase} ${errors.cityOther ? "border-[#b42318]" : "border-[#d9d2c3]"}`}
-                />
-                <FieldError id={id("cityOther-error")} text={errors.cityOther} />
-              </div>
-            )}
-
-            {/* Honeypot: hidden from people and screen readers; bots fill it. */}
-            <div aria-hidden className="absolute left-[-9999px] h-px w-px overflow-hidden">
-              <input tabIndex={-1} autoComplete="off" value={fields.website} onChange={(e) => set("website", e.target.value)} />
-            </div>
-
-            {serverError && (
-              <div className="mt-4 rounded-xl bg-[#fdecea] p-4 text-[15px] leading-relaxed" role="alert">
-                Sorry, that didn&apos;t go through. Please try again, or{" "}
-                <ContactLink position="form_error" variant={variant} className="font-semibold underline">
-                  message us on WhatsApp
-                </ContactLink>
-                .
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={sending}
-              className="mt-5 flex h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#F39C32] text-[18px] font-extrabold text-[#0F1419] shadow-[0_8px_20px_-8px_rgba(243,156,50,0.8)] transition-colors hover:bg-[#e58b1f] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]"
-            >
-              {sending ? "Booking…" : <>Book my demo <span aria-hidden>→</span></>}
-            </button>
-            <div className="mt-3 flex items-center justify-between text-[13px] text-[#4A5560]">
-              <button type="button" onClick={() => setStep(1)} className="underline">
-                ← Back
-              </button>
-              <span>
-                No spam.{" "}
-                <a href="/privacy" target="_blank" rel="noopener" className="underline">
-                  Privacy
-                </a>
-              </span>
-            </div>
-          </>
+            </select>
+            <FieldError id={id("city-error")} text={errors.city} />
+          </div>
+        </div>
+        {fields.city === OTHER_CITY && (
+          <div className="mt-2">
+            <label htmlFor={id("cityOther")} className="sr-only">Your city</label>
+            <input
+              id={id("cityOther")}
+              autoComplete="address-level2"
+              placeholder="Type your city"
+              value={fields.cityOther}
+              onChange={(e) => set("cityOther", e.target.value)}
+              aria-invalid={Boolean(errors.cityOther)}
+              className={`${inputBase} ${errors.cityOther ? "border-[#b42318]" : "border-[#d9d2c3]"}`}
+            />
+            <FieldError id={id("cityOther-error")} text={errors.cityOther} />
+          </div>
         )}
+
+        {/* Honeypot: hidden from people and screen readers; bots fill it. */}
+        <div aria-hidden className="absolute left-[-9999px] h-px w-px overflow-hidden">
+          <input tabIndex={-1} autoComplete="off" value={fields.website} onChange={(e) => set("website", e.target.value)} />
+        </div>
+
+        {serverError && (
+          <div className="mt-4 rounded-xl bg-[#fdecea] p-4 text-[15px] leading-relaxed" role="alert">
+            Sorry, that didn&apos;t go through. Please try again, or{" "}
+            <ContactLink position="form_error" variant={variant} className="font-semibold underline">
+              message us on WhatsApp
+            </ContactLink>
+            .
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={sending}
+          className="mt-5 flex h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#F39C32] text-[18px] font-extrabold text-[#0F1419] shadow-[0_8px_20px_-8px_rgba(243,156,50,0.8)] transition-colors hover:bg-[#e58b1f] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1419]"
+        >
+          {sending ? "Booking…" : <>Yes, book my demo <span aria-hidden>→</span></>}
+        </button>
+        <div className="mt-3 flex items-center justify-between text-[13px] text-[#4A5560]">
+          <span>Takes 20 seconds.</span>
+          <span>
+            No spam.{" "}
+            <a href="/privacy" target="_blank" rel="noopener" className="underline">
+              Privacy
+            </a>
+          </span>
+        </div>
       </form>
     </div>
   );
