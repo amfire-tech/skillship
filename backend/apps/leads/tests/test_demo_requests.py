@@ -83,6 +83,77 @@ class TestPublicCreate:
 
 
 @pytest.mark.django_db
+class TestAdsLandingPage:
+    """The /lp/school-lab form: role, WhatsApp opt-in and ad click attribution."""
+
+    def test_ad_attribution_is_stored(self, api_client: APIClient):
+        response = api_client.post(
+            LIST_URL,
+            _valid_payload(
+                role="owner-trustee",
+                whatsappOptIn=True,
+                gclid="Cj0KCQ-test-gclid",
+                utmSource="google",
+                utmMedium="cpc",
+                utmCampaign="search-school-lab",
+                utmTerm="composite skill lab",
+                landingPage="/lp/school-lab?v=skill-lab",
+                landingVariant="skill-lab",
+                studentRange="group-3-plus",
+            ),
+            format="json",
+        )
+        assert response.status_code == 201, response.content
+        lead = DemoRequest.objects.get()
+        assert lead.role == "owner-trustee"
+        assert lead.whatsapp_opt_in is True
+        assert lead.gclid == "Cj0KCQ-test-gclid"
+        assert lead.utm_term == "composite skill lab"
+        assert lead.landing_variant == "skill-lab"
+        assert lead.student_range == "group-3-plus"
+        assert response.data["gclid"] == "Cj0KCQ-test-gclid"
+
+    def test_landing_page_answers_are_stored(self, api_client: APIClient):
+        response = api_client.post(
+            LIST_URL,
+            _valid_payload(
+                role="other",
+                roleOther="Academic coordinator",
+                intent="plan",
+                studentRange="not-asked",
+                city="Nagpur",
+            ),
+            format="json",
+        )
+        assert response.status_code == 201, response.content
+        lead = DemoRequest.objects.get()
+        assert lead.role_other == "Academic coordinator"
+        assert lead.intent == "plan"
+        assert lead.student_range == "not-asked"
+        assert lead.city == "Nagpur"
+
+    def test_email_is_optional(self, api_client: APIClient):
+        payload = _valid_payload()
+        del payload["emailAddress"]
+        response = api_client.post(LIST_URL, payload, format="json")
+        assert response.status_code == 201, response.content
+        assert DemoRequest.objects.get().email_address == ""
+
+    def test_old_request_demo_form_still_works_without_new_fields(self, api_client: APIClient):
+        response = api_client.post(LIST_URL, _valid_payload(), format="json")
+        assert response.status_code == 201
+        lead = DemoRequest.objects.get()
+        assert lead.role == ""
+        assert lead.whatsapp_opt_in is False
+        assert lead.gclid == ""
+
+    def test_unknown_role_is_rejected(self, api_client: APIClient):
+        response = api_client.post(LIST_URL, _valid_payload(role="parent-student"), format="json")
+        assert response.status_code == 400
+        assert "role" in response.data
+        assert DemoRequest.objects.count() == 0
+
+@pytest.mark.django_db
 class TestReadIsPrivileged:
     def test_anonymous_cannot_list(self, api_client: APIClient):
         DemoRequest.objects.create(

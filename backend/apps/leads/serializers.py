@@ -26,7 +26,10 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
         source="student_range", choices=DemoRequest.StudentRange.choices
     )
     phoneNumber = serializers.CharField(source="phone_number", max_length=30)
-    emailAddress = serializers.EmailField(source="email_address")
+    # Optional: the ads landing page treats email as optional.
+    emailAddress = serializers.EmailField(
+        source="email_address", required=False, allow_blank=True
+    )
     # school_board is genuinely optional in the form. allow_blank lets the
     # frontend submit an empty string when the user skips the field.
     schoolBoard = serializers.CharField(
@@ -44,6 +47,40 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
         allow_blank=True,
     )
 
+    # Ads landing page extras — all optional so /request-demo keeps working as is.
+    role = serializers.ChoiceField(
+        choices=DemoRequest.Role.choices, required=False, allow_blank=True
+    )
+    roleOther = serializers.CharField(
+        source="role_other", max_length=100, required=False, allow_blank=True
+    )
+    intent = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    whatsappOptIn = serializers.BooleanField(source="whatsapp_opt_in", required=False)
+    gclid = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    gbraid = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    wbraid = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    utmSource = serializers.CharField(
+        source="utm_source", max_length=255, required=False, allow_blank=True
+    )
+    utmMedium = serializers.CharField(
+        source="utm_medium", max_length=255, required=False, allow_blank=True
+    )
+    utmCampaign = serializers.CharField(
+        source="utm_campaign", max_length=255, required=False, allow_blank=True
+    )
+    utmTerm = serializers.CharField(
+        source="utm_term", max_length=255, required=False, allow_blank=True
+    )
+    utmContent = serializers.CharField(
+        source="utm_content", max_length=255, required=False, allow_blank=True
+    )
+    landingPage = serializers.CharField(
+        source="landing_page", max_length=500, required=False, allow_blank=True
+    )
+    landingVariant = serializers.CharField(
+        source="landing_variant", max_length=40, required=False, allow_blank=True
+    )
+
     class Meta:
         model = DemoRequest
         fields = [
@@ -56,6 +93,20 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
             "schoolBoard",
             "preferredDate",
             "preferredTimeSlot",
+            "role",
+            "roleOther",
+            "intent",
+            "whatsappOptIn",
+            "gclid",
+            "gbraid",
+            "wbraid",
+            "utmSource",
+            "utmMedium",
+            "utmCampaign",
+            "utmTerm",
+            "utmContent",
+            "landingPage",
+            "landingVariant",
         ]
 
 
@@ -75,6 +126,20 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "school_board",
             "preferred_date",
             "preferred_time_slot",
+            "role",
+            "role_other",
+            "intent",
+            "whatsapp_opt_in",
+            "gclid",
+            "gbraid",
+            "wbraid",
+            "utm_source",
+            "utm_medium",
+            "utm_campaign",
+            "utm_term",
+            "utm_content",
+            "landing_page",
+            "landing_variant",
             "status",
             "triage_notes",
             "created_at",
@@ -91,6 +156,20 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "school_board",
             "preferred_date",
             "preferred_time_slot",
+            "role",
+            "role_other",
+            "intent",
+            "whatsapp_opt_in",
+            "gclid",
+            "gbraid",
+            "wbraid",
+            "utm_source",
+            "utm_medium",
+            "utm_campaign",
+            "utm_term",
+            "utm_content",
+            "landing_page",
+            "landing_variant",
             "created_at",
             "updated_at",
         ]

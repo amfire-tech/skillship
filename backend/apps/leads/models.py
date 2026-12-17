@@ -1,6 +1,7 @@
 """
 File:    backend/apps/leads/models.py
-Purpose: DemoRequest — pre-school sales lead captured from the public site.
+Purpose: DemoRequest — pre-school sales lead captured from the public site
+         (the /request-demo page and the Google Ads landing page /lp/school-lab).
 Owner:   Navanish
 
 A DemoRequest is NOT a TenantModel. The school does not exist in the system
@@ -25,6 +26,19 @@ class DemoRequest(TimeStampedModel):
         R_251_500 = "251-500", "251 to 500 students"
         R_501_1000 = "501-1000", "501 to 1000 students"
         OVER_1000 = "1000-plus", "1000+ students"
+        GROUP = "group-3-plus", "Group of 3+ schools"
+        # The ads landing page doesn't ask school size; the caller fills it in.
+        NOT_ASKED = "not-asked", "Not asked yet"
+
+    class Role(models.TextChoices):
+        # Who filled the form. Asked on the ads landing page so sales can see
+        # lead quality on day one. The page speaks only to school decision
+        # makers; "other" covers coordinators and anyone else at the school.
+        PRINCIPAL = "principal", "Principal"
+        OWNER_TRUSTEE = "owner-trustee", "Owner / Trustee"
+        DIRECTOR = "director", "Director"
+        TEACHER = "teacher", "Teacher / Coordinator"
+        OTHER = "other", "Other"
 
     class TimeSlot(models.TextChoices):
         # Fixed offering — Asia/Kolkata business hours. Matches the slots
@@ -48,7 +62,8 @@ class DemoRequest(TimeStampedModel):
     city = models.CharField(max_length=100)
     student_range = models.CharField(max_length=20, choices=StudentRange.choices)
     phone_number = models.CharField(max_length=30)
-    email_address = models.EmailField()
+    # Optional since the ads landing page: we never lose a lead over a missing email.
+    email_address = models.EmailField(blank=True)
     # Free-text on purpose — the public form offers values outside the CBSE/ICSE/STATE
     # whitelist (IB, Cambridge). At lead-capture time we accept whatever the user typed
     # and let sales triage. A real School row enforces the strict whitelist later.
@@ -62,6 +77,29 @@ class DemoRequest(TimeStampedModel):
     preferred_time_slot = models.CharField(
         max_length=10, choices=TimeSlot.choices, blank=True, default=""
     )
+
+    role = models.CharField(max_length=20, choices=Role.choices, blank=True)
+    # What they typed when they picked "Other" as their role.
+    role_other = models.CharField(max_length=100, blank=True)
+    # Their answer to the landing page's opening question (e.g. "ready",
+    # "plan", "exploring"), so the caller knows how warm the lead is.
+    intent = models.CharField(max_length=40, blank=True)
+    whatsapp_opt_in = models.BooleanField(default=False)
+
+    # Ad attribution — captured on the landing page and stored with the lead so
+    # it can be uploaded back to Google Ads as an offline conversion later
+    # (qualified / meeting held). gclid for normal clicks; gbraid / wbraid for
+    # iOS app-to-web clicks. All optional: organic leads have none of them.
+    gclid = models.CharField(max_length=255, blank=True)
+    gbraid = models.CharField(max_length=255, blank=True)
+    wbraid = models.CharField(max_length=255, blank=True)
+    utm_source = models.CharField(max_length=255, blank=True)
+    utm_medium = models.CharField(max_length=255, blank=True)
+    utm_campaign = models.CharField(max_length=255, blank=True)
+    utm_term = models.CharField(max_length=255, blank=True)
+    utm_content = models.CharField(max_length=255, blank=True)
+    landing_page = models.CharField(max_length=500, blank=True)
+    landing_variant = models.CharField(max_length=40, blank=True)
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW)
     # Set by an authenticated Main Admin during triage; never set by the public POST.

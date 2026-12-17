@@ -58,3 +58,6 @@ docker-compose.override.yml
 
 # --- Local nested clone (artifact of initial setup) ---
 skillship/
+
+# Landing-page videos: served from the VPS disk, never committed
+frontend/public/media-lp/

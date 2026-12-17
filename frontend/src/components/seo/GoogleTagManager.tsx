@@ -3,6 +3,8 @@
  * Purpose: Google Tag Manager container (GTM-NT4S9MZF), loaded on every page
  *          from the root layout. Google Ads conversion / remarketing tags are
  *          configured inside the GTM dashboard, not in this codebase.
+ *          Not loaded on localhost, so local testing never reaches
+ *          Skillship's Analytics or Google Ads.
  * Owner:   Pranav
  */
 
@@ -18,6 +20,7 @@ export function GoogleTagManager() {
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
+        if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))
         (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
         new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
