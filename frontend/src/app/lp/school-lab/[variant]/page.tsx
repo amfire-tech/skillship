@@ -26,7 +26,7 @@
 
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Inter_Tight, Instrument_Serif } from "next/font/google";
+import { Instrument_Serif } from "next/font/google";
 import {
   Box,
   ChartColumn,
@@ -79,7 +79,9 @@ import {
   type Variant,
 } from "@/components/lp/content";
 
-const display = Inter_Tight({ subsets: ["latin"], weight: ["700", "800"], variable: "--lp-display", display: "swap" });
+// Headings use the site's Inter (already loaded by the root layout) with
+// tighter letter-spacing, instead of a second heading font: one font file
+// fewer on the first screen. See --lp-display on the wrapper below.
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--lp-serif", display: "swap" });
 
 export const metadata: Metadata = {
@@ -109,8 +111,8 @@ const ICONS: Record<string, LucideIcon> = {
   zap: Zap,
 };
 
-// The video is a large media file kept out of git; show its section only
-// when the file has been placed in /public on the server.
+// The video is served from the VPS disk, not git; VideoGate shows its section
+// only when the file is there.
 const VIDEO_SRC = VIDEOS.lab.src;
 
 const H = "[font-family:var(--lp-display)]";
@@ -163,12 +165,24 @@ function MarkCell({ m, us }: { m: Mark; us?: boolean }) {
   );
 }
 
-export default function SchoolLabLandingPage({ searchParams }: { searchParams: { v?: string | string[] } }) {
-  const variant: Variant = toVariant(searchParams?.v);
+// Speed: both versions are built once as static HTML and served ready-made.
+// The ads' URLs stay /lp/school-lab?v=skill-lab and /lp/school-lab; a
+// rewrite in next.config.js maps them here, keeping the query (gclid, UTMs)
+// in the browser for the tracking code.
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return [{ variant: "lab" }, { variant: "skill-lab" }];
+}
+
+export default function SchoolLabLandingPage({ params }: { params: { variant: string } }) {
+  const variant: Variant = toVariant(params.variant);
   const hero = HERO[variant];
 
   return (
-    <div className={`${display.variable} ${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light]`}>
+    <div
+      style={{ ["--lp-display" as string]: "var(--font-inter), Inter, system-ui, sans-serif" }}
+      className={`${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light] [&_[class*='lp-display']]:tracking-[-0.02em]`}
+    >
       {/* Top bar: the logo, "WhatsApp us" (form first, then WhatsApp) and Book a demo. */}
       <header className="sticky top-0 z-30 bg-[#0F1419]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
