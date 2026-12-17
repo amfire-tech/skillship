@@ -278,7 +278,8 @@ export const LOGOS = [
 export const VIDEOS = {
   // IMG_7932 (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
   // "lab setup, dedicated instructors, AI enabled software". 97 MB → 5.5 MB.
-  lab: { src: "/lp/csl-reel.mp4", poster: "/lp/csl-reel-poster.webp", title: "Watch · 80 seconds" },
+  // Served by nginx from the VPS disk (see VideoGate.tsx), not from git.
+  lab: { src: "/media-lp/csl-reel.mp4", poster: "/lp/csl-reel-poster.webp", title: "Watch · 80 seconds" },
 };
 
 /**

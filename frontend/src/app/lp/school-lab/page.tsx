@@ -25,8 +25,6 @@
  */
 
 import type { Metadata } from "next";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import Image from "next/image";
 import { Inter_Tight, Instrument_Serif } from "next/font/google";
 import {
@@ -56,6 +54,7 @@ import { LeadForm } from "@/components/lp/LeadForm";
 import { StickyCta } from "@/components/lp/StickyCta";
 import { WhatsAppFirst } from "@/components/lp/WhatsAppFirst";
 import { VideoPlayer } from "@/components/lp/VideoPlayer";
+import { VideoGate } from "@/components/lp/VideoGate";
 import { ReadyCheck } from "@/components/lp/ReadyCheck";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
@@ -112,7 +111,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 // The video is a large media file kept out of git; show its section only
 // when the file has been placed in /public on the server.
-const HAS_VIDEO = Boolean(VIDEOS.lab.src) && existsSync(path.join(process.cwd(), "public", VIDEOS.lab.src));
+const VIDEO_SRC = VIDEOS.lab.src;
 
 const H = "[font-family:var(--lp-display)]";
 const ACCENT = "[font-family:var(--lp-serif)] font-normal italic text-[#F39C32]";
@@ -199,12 +198,12 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
               <p className="mt-4 inline-flex rounded-full border border-[#ffffff26] px-3 py-1.5 text-[14px] font-semibold text-[#f4f1ea] lg:hidden">
                 100+ schools · 50,000+ students · 11 labs
               </p>
-              {HAS_VIDEO && (
+              <VideoGate src={VIDEO_SRC} reserve>
                 <a href="#video" className="mt-4 flex w-fit items-center gap-2 text-[15px] font-bold text-[#F39C32] lg:mt-5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F39C32] text-[#0F1419]" aria-hidden>▶</span>
                   Watch the 80-second video
                 </a>
-              )}
+              </VideoGate>
               <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] sm:block">
                 {HERO_POINTS.map((t) => (
                   <li key={t} className="flex items-center gap-2">
@@ -249,7 +248,7 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
 
         {/* 3 · Video, high on the page: the founder-style pitch in 80 seconds.
             Tap to play, never autoplay. Shown only when the file is on the server. */}
-        {HAS_VIDEO && (
+        <VideoGate src={VIDEO_SRC}>
           <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-14 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
             <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
               <div>
@@ -266,11 +265,11 @@ export default function SchoolLabLandingPage({ searchParams }: { searchParams: {
                 </a>
               </div>
               <div className="mx-auto w-full max-w-[300px] md:max-w-none">
-                <VideoPlayer src={VIDEOS.lab.src} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
+                <VideoPlayer src={VIDEO_SRC} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
               </div>
             </div>
           </section>
-        )}
+        </VideoGate>
 
         {/* 4 · Why now: three dated facts. Real urgency, no countdown tricks. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="now-title">
