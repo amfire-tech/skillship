@@ -93,8 +93,11 @@ export function HeroActions({ variant, position, dark = true }: { variant: Varia
 
   useEffect(() => {
     if (position !== "hero") return;
+    const params = new URLSearchParams(window.location.search);
+    // The "Prefer a call back?" sitelink (?cb=1): open the short form.
+    if (params.get("cb") === "1") setOpen(true);
     // The "Chat on WhatsApp" sitelink (?wa=1): light up the WhatsApp button.
-    if (new URLSearchParams(window.location.search).get("wa") === "1") {
+    if (params.get("wa") === "1") {
       setGlow(true);
       const t = window.setTimeout(() => setGlow(false), 4000);
       return () => window.clearTimeout(t);
