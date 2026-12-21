@@ -177,3 +177,44 @@ class TestHeaders:
         ):
             assert sheet.ensure_headers() is False
         assert request.call_count == 1
+
+
+# ── Channels and the WhatsApp taps tab ───────────────────────────────────────
+
+
+def test_source_names_the_channel():
+    assert sheet._source(_lead(gclid="g", channel="whatsapp")) == "Google Ads · WhatsApp"
+    assert sheet._source(_lead(gclid="g", channel="callback")) == "Google Ads · call-back form"
+    assert sheet._source(_lead(gclid="g")) == "Google Ads"
+
+
+def test_tap_row_matches_headers():
+    from apps.leads.models import WhatsAppTap
+
+    tap = WhatsAppTap(
+        id=uuid.UUID("99999999-2222-3333-4444-555555555555"),
+        gclid="g-1",
+        utm_term="robotics lab for school",
+        city="Pune",
+        device="m",
+        button="hero",
+        ref="G-AB12",
+        landing_variant="lab",
+        created_at=datetime(2026, 12, 21, 6, 0, tzinfo=UTC),
+    )
+    row = sheet.tap_row(tap)
+    assert len(row) == len(sheet.TAP_HEADERS)
+    assert row[0] == "21 Dec 2026, 11:30:00"
+    assert row[1] == "Google Ads"
+    assert row[2] == "robotics lab for school"
+    assert row[11] == "g-1"
+    assert row[12] == str(tap.id)
+
+
+def test_push_tap_is_silent_when_not_configured(settings):
+    from apps.leads.models import WhatsAppTap
+
+    settings.LEADS_SHEET_ID = ""
+    with mock.patch.object(sheet, "_call") as call:
+        sheet.push_tap_to_sheet(WhatsAppTap())
+    call.assert_not_called()

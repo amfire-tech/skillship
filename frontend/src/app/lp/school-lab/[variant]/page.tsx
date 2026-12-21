@@ -5,16 +5,17 @@
  *          /lp/school-lab?v=lab        → "Robotics, AI and STEM lab" ad group (default)
  * Owner:   Navanish
  *
- * One page, one reader, one action: a principal or school owner books a demo
- * (or WhatsApps us). Outside the (public) route group on purpose: no site
- * menu, no footer links out, no chat widget. Hidden from search engines.
+ * One page, one reader, one action: a principal or school owner taps "Chat on
+ * WhatsApp" (WhatsApp opens at once, message typed in), or asks for a call
+ * back (role, name, mobile). Outside the (public) route group on purpose: no
+ * site menu, no footer links out, no chat widget. Hidden from search engines.
  *
- * The story, top to bottom:
- *   1 Hero: the words they searched + an easy first question (the form)
+ * The story, top to bottom (changed 21 Dec 2026 after 24 clicks, 0 leads):
+ *   1 Hero: the words they searched + the offer for their city (from the ad's
+ *     location ID) + the 32 s lab tour, playing muted + the two actions
  *   2 Logos: others already trust us
- *   2b Video (80 s, tap to play): the pitch, high up, linked from the hero
+ *   2b Founder video (80 s, tap to play; not in Bengaluru or Hyderabad)
  *   3 Why now: three dated facts (the deadline is real)
- *   4 Self-check: "is your school an AI school yet?" (their own gaps)
  *   5 The big idea: an AI School = lab + teachers + software, we give all three
  *   6 the 11 labs, 8 the PCB lab (proof, in pictures)
  *   9 The Skillship app (software others don't have)
@@ -50,15 +51,15 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { LeadForm } from "@/components/lp/LeadForm";
 import { StickyCta } from "@/components/lp/StickyCta";
-import { WhatsAppFirst } from "@/components/lp/WhatsAppFirst";
+import { WhatsAppButton, WhatsAppIcon } from "@/components/lp/WhatsAppButton";
+import { HeroActions, HideInSouth, OfferPill, TourVideo } from "@/components/lp/Hero";
 import { VideoPlayer } from "@/components/lp/VideoPlayer";
 import { VideoGate } from "@/components/lp/VideoGate";
-import { ReadyCheck } from "@/components/lp/ReadyCheck";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
   APP,
+  CBSE_LINE,
   COMPARE,
   CONTACT,
   FAQ,
@@ -69,7 +70,6 @@ import {
   PCB_FACTS,
   PILLARS,
   PROMISES,
-  STATS,
   STEPS,
   TESTIMONIALS,
   VIDEOS,
@@ -132,13 +132,18 @@ function Title({ children, id, dark }: { children: React.ReactNode; id: string; 
   );
 }
 
-/** A short line and button at the end of a section: there's always a way to book. */
-function NextStep({ text, dark }: { text: string; dark?: boolean }) {
+/** A short line and button at the end of a section: WhatsApp is always one tap away. */
+function NextStep({ text, dark, variant }: { text: string; dark?: boolean; variant: Variant }) {
   return (
     <div className={`mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5 ${dark ? "text-[#d5d9de]" : "text-[#4A5560]"}`}>
-      <a href="#book" className="inline-flex h-[52px] items-center justify-center rounded-xl bg-[#F39C32] px-6 text-[17px] font-extrabold text-[#0F1419]">
-        Book a demo →
-      </a>
+      <WhatsAppButton
+        button="section"
+        variant={variant}
+        className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 text-[17px] font-extrabold text-[#0F1419]"
+      >
+        <WhatsAppIcon />
+        Chat on WhatsApp
+      </WhatsAppButton>
       <span className="text-[15px]">{text}</span>
     </div>
   );
@@ -183,42 +188,57 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
       style={{ ["--lp-display" as string]: "var(--font-inter), Inter, system-ui, sans-serif" }}
       className={`${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light] [&_[class*='lp-display']]:tracking-[-0.02em]`}
     >
-      {/* Top bar: the logo, "WhatsApp us" (form first, then WhatsApp) and Book a demo. */}
+      {/* Top bar: the logo and "WhatsApp us", which opens WhatsApp straight away. */}
       <header className="sticky top-0 z-30 bg-[#0F1419]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Image src="/brand/skillship-lockup-on-dark.svg" alt="Skillship" width={132} height={32} priority className="h-8 w-auto" />
-          <div className="flex gap-2">
-            <WhatsAppFirst className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-sm font-extrabold text-[#0F1419] shadow-[0_0_0_3px_rgba(37,211,102,0.25)] transition-colors hover:bg-[#1ebe5a]" />
-            <a href="#book" className="hidden h-10 items-center rounded-full bg-[#F39C32] px-4 text-sm font-extrabold text-[#0F1419] sm:inline-flex">
-              Book a demo
+          <div className="flex items-center gap-3">
+            <a href="#hero-actions" className="hidden text-sm font-bold text-[#f4f1ea] underline underline-offset-4 sm:inline">
+              Prefer a call back?
             </a>
+            <WhatsAppButton
+              button="top_bar"
+              variant={variant}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-sm font-extrabold text-[#0F1419] shadow-[0_0_0_3px_rgba(37,211,102,0.25)] transition-colors hover:bg-[#1ebe5a]"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              WhatsApp us
+            </WhatsAppButton>
           </div>
         </div>
         <ScrollProgress />
       </header>
 
       <main id="main-content">
-        {/* 1 · Hero: the words they searched, the promise, the first question. */}
-        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-7 text-[#f4f1ea] sm:pt-12 lg:pb-20">
+        {/* 1 · Hero: the words they searched, the offer for their city, the
+            lab tour playing muted, then WhatsApp (or a call back). On a phone
+            the order is headline → offer → video → actions; on a computer the
+            video sits on the right. */}
+        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-6 text-[#f4f1ea] sm:pt-12 lg:pb-20">
           <Image src="/lp/lab-hall.webp" alt="" fill sizes="100vw" className="hidden object-cover opacity-25 lg:block" />
           <div className="absolute inset-0 hidden bg-gradient-to-r from-[#0F1419] via-[#0F1419]/90 to-[#0F1419]/40 lg:block" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl gap-7 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-14">
-            <div className="lg:pt-6">
+          <div className="relative mx-auto grid max-w-6xl gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-x-14 lg:gap-y-6">
+            <div className="lg:col-start-1 lg:row-start-1 lg:pt-6">
               <Kicker dark>{hero.eyebrow}</Kicker>
-              <h1 className={`${H} mt-3 text-[34px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
+              <h1 className={`${H} mt-3 text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
                 {hero.lead} <span className={ACCENT}>{hero.accent}</span>
               </h1>
-              <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-[#d5d9de] sm:text-[19px]">{hero.sub}</p>
-              <p className="mt-4 inline-flex rounded-full border border-[#ffffff26] px-3 py-1.5 text-[14px] font-semibold text-[#f4f1ea] lg:hidden">
+              <OfferPill className="mt-4" />
+              <p className="mt-4 hidden max-w-[52ch] text-[17px] leading-relaxed text-[#d5d9de] sm:block sm:text-[19px]">{hero.sub}</p>
+            </div>
+            <div className="mx-auto w-full max-w-[230px] sm:max-w-[280px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[330px] lg:pt-6">
+              <TourVideo />
+            </div>
+            <div className="w-full max-w-md lg:col-start-1 lg:row-start-2">
+              <HeroActions variant={variant} position="hero" />
+              <p className="mt-5 flex items-start gap-2 text-[15px] leading-snug text-[#d5d9de]">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#2EB6B5]" aria-hidden />
+                {CBSE_LINE}
+              </p>
+              <p className="mt-3 inline-flex rounded-full border border-[#ffffff26] px-3 py-1.5 text-[14px] font-semibold text-[#f4f1ea]">
                 100+ schools · 50,000+ students · 11 labs
               </p>
-              <VideoGate src={VIDEO_SRC} reserve>
-                <a href="#video" className="mt-4 flex w-fit items-center gap-2 text-[15px] font-bold text-[#F39C32] lg:mt-5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F39C32] text-[#0F1419]" aria-hidden>▶</span>
-                  Watch the 80-second video
-                </a>
-              </VideoGate>
-              <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] sm:block">
+              <ul className="mt-6 hidden space-y-2 text-[16px] text-[#d5d9de] lg:block">
                 {HERO_POINTS.map((t) => (
                   <li key={t} className="flex items-center gap-2">
                     <Check className="h-5 w-5 shrink-0 text-[#2EB6B5]" aria-hidden strokeWidth={3} />
@@ -226,20 +246,6 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                   </li>
                 ))}
               </ul>
-              <dl className="mt-6 hidden max-w-md grid-cols-[1fr_1.3fr_1fr] gap-3 border-t border-[#ffffff26] pt-5 lg:grid">
-                {STATS.map((s) => (
-                  <div key={s.label}>
-                    <dt className="sr-only">{s.label}</dt>
-                    <dd>
-                      <span className={`${H} block text-[34px] font-extrabold leading-none text-[#fff]`}>{s.value}</span>
-                      <span className="mt-1 block text-[13px] leading-snug text-[#a8b0b8]">{s.label}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <div id="book" className="scroll-mt-20">
-              <LeadForm variant={variant} idPrefix="hero" />
             </div>
           </div>
         </section>
@@ -260,8 +266,10 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
           </div>
         </section>
 
-        {/* 3 · Video, high on the page: the founder-style pitch in 80 seconds.
-            Tap to play, never autoplay. Shown only when the file is on the server. */}
+        {/* 3 · Founder video: the pitch in 80 seconds, in Hindi. Tap to play.
+            Shown only when the file is on the server, and never in Bengaluru
+            or Hyderabad (decision of 19 Dec 2026). */}
+        <HideInSouth>
         <VideoGate src={VIDEO_SRC}>
           <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-14 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
             <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
@@ -274,9 +282,14 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                   The CBSE deadline, the 11 labs, and the three things we do for your school: set up the lab, give you a trained
                   teacher, and bring the AI software.
                 </p>
-                <a href="#book" className="mt-6 hidden h-[52px] items-center justify-center rounded-xl bg-[#F39C32] px-6 text-[17px] font-extrabold text-[#0F1419] md:inline-flex">
-                  Book a demo →
-                </a>
+                <WhatsAppButton
+                  button="video"
+                  variant={variant}
+                  className="mt-6 hidden h-[52px] items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 text-[17px] font-extrabold text-[#0F1419] md:inline-flex"
+                >
+                  <WhatsAppIcon />
+                  Chat on WhatsApp
+                </WhatsAppButton>
               </div>
               <div className="mx-auto w-full max-w-[300px] md:max-w-none">
                 <VideoPlayer src={VIDEO_SRC} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
@@ -284,6 +297,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
             </div>
           </section>
         </VideoGate>
+        </HideInSouth>
 
         {/* 4 · Why now: three dated facts. Real urgency, no countdown tricks. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="now-title">
@@ -302,22 +316,8 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
               ))}
             </ul>
             <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
-              The schools that move first win the parents who are asking. The ones that wait end up with a rushed lab. Where does your school stand? Find out below in 15 seconds.
+              The schools that move first win the parents who are asking. The ones that wait end up with a rushed lab.
             </p>
-          </div>
-        </section>
-
-        {/* 5 · Self-check: the reader finds their own gaps. */}
-        <section className="px-5 py-14 sm:py-20" aria-labelledby="check-title">
-          <div className="mx-auto max-w-3xl">
-            <Kicker>15-second check</Kicker>
-            <Title id="check-title">
-              Is your school an AI school <span className={ACCENT}>yet?</span>
-            </Title>
-            <p className="mt-3 text-[17px] leading-relaxed text-[#4A5560]">Answer for your school today. Be honest. Only you see this.</p>
-            <div className="mt-6">
-              <ReadyCheck />
-            </div>
           </div>
         </section>
 
@@ -405,7 +405,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
               })}
             </ol>
             <p className="mt-4 text-[15px] text-[#4A5560]">Plus NeoBot robotics kits and IoT sensor kits for hands-on classes.</p>
-            <NextStep text="See which labs fit your rooms, in the demo." />
+            <NextStep text="See which labs fit your rooms, in the demo." variant={variant} />
           </div>
         </section>
 
@@ -467,7 +467,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 );
               })}
             </ul>
-            <NextStep text="Book now and your school is set up before the new session." />
+            <NextStep text="Book now and your school is set up before the new session." variant={variant} />
           </div>
         </section>
 
@@ -546,7 +546,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 </li>
               ))}
             </ul>
-            <NextStep text="Hold us to both. It starts with a demo." />
+            <NextStep text="Hold us to both. It starts with a demo." variant={variant} />
           </div>
         </section>
 
@@ -598,12 +598,15 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
               <Title id="final-title" dark>
                 Your AI school starts <span className={ACCENT}>with one demo.</span>
               </Title>
+              <div className="mt-4">
+                <OfferPill />
+              </div>
               <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
-                Tap an answer. Add your details. We reach you {CONTACT.callbackPromise} and fix a time that suits you.
+                Message us on WhatsApp, or ask for a call back. We reply {CONTACT.callbackPromise} and fix a time that suits you.
               </p>
             </div>
-            <div id="book-final">
-              <LeadForm variant={variant} idPrefix="final" />
+            <div className="w-full max-w-md">
+              <HeroActions variant={variant} position="final" />
             </div>
           </div>
         </section>
@@ -620,7 +623,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
         </div>
       </footer>
 
-      <StickyCta />
+      <StickyCta variant={variant} />
     </div>
   );
 }

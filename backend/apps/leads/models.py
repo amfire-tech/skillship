@@ -101,6 +101,16 @@ class DemoRequest(TimeStampedModel):
     landing_page = models.CharField(max_length=500, blank=True)
     landing_variant = models.CharField(max_length=40, blank=True)
 
+    class Channel(models.TextChoices):
+        # How the lead reached us. "form": the full demo form; "callback": the
+        # landing page's short "Prefer a call back?" form; "whatsapp": a chat
+        # on WhatsApp, entered by the team from a matched WhatsApp tap.
+        FORM = "form", "Demo form"
+        CALLBACK = "callback", "Call-back form"
+        WHATSAPP = "whatsapp", "WhatsApp chat"
+
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.FORM)
+
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW)
     # Set by an authenticated Main Admin during triage; never set by the public POST.
     triage_notes = models.TextField(blank=True)
@@ -113,3 +123,63 @@ class DemoRequest(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.school_name} ({self.email_address}) — {self.status}"
+
+
+class WhatsAppTap(TimeStampedModel):
+    """One tap on a "Chat on WhatsApp" button of the ads landing page.
+
+    A tap is not a lead: the visitor may never press Send. It is the ad-click
+    record for a chat that arrives a minute later on the WhatsApp number, which
+    shows the sender's phone but not where they came from. The team matches the
+    chat to the tap by time (at a few taps a day this is one-to-one), then
+    turns the tap into a DemoRequest (channel "whatsapp") that keeps the click
+    ID, so Google Ads can be told which clicks became real leads.
+    """
+
+    class Status(models.TextChoices):
+        TAPPED = "TAPPED", "Tapped, no chat matched yet"
+        LEAD = "LEAD", "Chat matched, lead created"
+        NOT_A_LEAD = "NOT_A_LEAD", "Chat matched, not a decision maker"
+        NO_CHAT = "NO_CHAT", "No chat came"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    # Where on the page: "hero", "top_bar", "sticky", "final".
+    button = models.CharField(max_length=30, blank=True)
+    # Short visitor code, also at the end of the typed message (backup only).
+    ref = models.CharField(max_length=20, blank=True)
+    gclid = models.CharField(max_length=255, blank=True)
+    gbraid = models.CharField(max_length=255, blank=True)
+    wbraid = models.CharField(max_length=255, blank=True)
+    utm_source = models.CharField(max_length=255, blank=True)
+    utm_medium = models.CharField(max_length=255, blank=True)
+    utm_campaign = models.CharField(max_length=255, blank=True)
+    utm_term = models.CharField(max_length=255, blank=True)  # the keyword
+    utm_content = models.CharField(max_length=255, blank=True)  # the ad id
+    ad_group_id = models.CharField(max_length=40, blank=True)
+    match_type = models.CharField(max_length=10, blank=True)
+    # Google location ID from {loc_physical_ms}, and its city name when it is
+    # one of the campaign's cities.
+    location_id = models.CharField(max_length=20, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    device = models.CharField(max_length=20, blank=True)
+    landing_page = models.CharField(max_length=500, blank=True)
+    landing_variant = models.CharField(max_length=40, blank=True)
+
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.TAPPED)
+    # The number the matched chat came from, and the lead made from it.
+    chat_phone = models.CharField(max_length=30, blank=True)
+    demo_request = models.ForeignKey(
+        DemoRequest, null=True, blank=True, on_delete=models.SET_NULL, related_name="whatsapp_taps"
+    )
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"WhatsApp tap {self.created_at:%d %b %H:%M} {self.utm_term or '-'} ({self.status})"
+
+    @property
+    def from_google(self) -> bool:
+        return bool(self.gclid or self.gbraid or self.wbraid)

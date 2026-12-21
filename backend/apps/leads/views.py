@@ -30,16 +30,24 @@ import threading
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import transaction
 from rest_framework import status
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
 from apps.common.permissions import IsMainAdmin
 
-from .models import DemoRequest
-from .serializers import DemoRequestCreateSerializer, DemoRequestReadSerializer
-from .sheet import push_to_sheet
+from .models import DemoRequest, WhatsAppTap
+from .serializers import (
+    DemoRequestCreateSerializer,
+    DemoRequestReadSerializer,
+    WhatsAppTapCreateSerializer,
+    WhatsAppTapReadSerializer,
+    WhatsAppTapToLeadSerializer,
+)
+from .sheet import push_tap_to_sheet, push_to_sheet
 
 logger = logging.getLogger(__name__)
 
@@ -129,3 +137,78 @@ class DemoRequestViewSet(ModelViewSet):
             DemoRequestReadSerializer(lead).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class WhatsAppTapViewSet(ModelViewSet):
+    """Taps on "Chat on WhatsApp" (public POST) and their triage (Main Admin).
+
+    Endpoints (mounted under /api/v1/whatsapp-taps/):
+        POST    /                 public. Logs one tap; answers {"id": ...}.
+        GET     /                 MAIN_ADMIN. Newest first.
+        PATCH   /{id}/            MAIN_ADMIN. status, chat_phone, notes.
+        DELETE  /{id}/            MAIN_ADMIN. Test entries only.
+        POST    /{id}/to-lead/    MAIN_ADMIN. The matched chat becomes a
+                                  DemoRequest (channel "whatsapp") with this
+                                  tap's click ID and keyword.
+    """
+
+    queryset = WhatsAppTap.objects.all().order_by("-created_at")
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+    lookup_field = "id"
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return WhatsAppTapCreateSerializer
+        if self.action == "to_lead":
+            return WhatsAppTapToLeadSerializer
+        return WhatsAppTapReadSerializer
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [AllowAny()]
+        return [IsMainAdmin()]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tap = serializer.save()
+        threading.Thread(target=push_tap_to_sheet, args=(tap,), daemon=True).start()
+        return Response({"id": str(tap.id)}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="to-lead")
+    def to_lead(self, request, id=None):  # noqa: A002 — DRF passes the lookup as `id`
+        tap = self.get_object()
+        if tap.demo_request_id:
+            return Response(
+                {"detail": "This tap already has a lead."}, status=status.HTTP_409_CONFLICT
+            )
+        data = self.get_serializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        with transaction.atomic():
+            lead = DemoRequest.objects.create(
+                channel=DemoRequest.Channel.WHATSAPP,
+                principal_name=v["principalName"],
+                phone_number=v["phoneNumber"],
+                school_name=v["schoolName"],
+                city=v["city"] or tap.city,
+                role=v["role"],
+                student_range=DemoRequest.StudentRange.NOT_ASKED,
+                triage_notes=v["notes"],
+                gclid=tap.gclid,
+                gbraid=tap.gbraid,
+                wbraid=tap.wbraid,
+                utm_source=tap.utm_source,
+                utm_medium=tap.utm_medium,
+                utm_campaign=tap.utm_campaign,
+                utm_term=tap.utm_term,
+                utm_content=tap.utm_content,
+                landing_page=tap.landing_page,
+                landing_variant=tap.landing_variant,
+            )
+            tap.demo_request = lead
+            tap.status = WhatsAppTap.Status.LEAD
+            tap.chat_phone = v["phoneNumber"]
+            tap.save(update_fields=["demo_request", "status", "chat_phone", "updated_at"])
+        threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+        return Response(DemoRequestReadSerializer(lead).data, status=status.HTTP_201_CREATED)

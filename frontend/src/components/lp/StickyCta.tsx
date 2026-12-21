@@ -2,20 +2,26 @@
 
 /*
  * File:    frontend/src/components/lp/StickyCta.tsx
- * Purpose: Phone-only bar that keeps "Book a demo" one tap away while
- *          neither form is on screen. One button only.
+ * Purpose: Phone-only bar that keeps "Chat on WhatsApp" one tap away, with a
+ *          small "Call back" next to it. Hidden while the hero or final
+ *          actions are on screen, so the same buttons never show twice.
  * Owner:   Navanish
  */
 
 import { useEffect, useState } from "react";
+import type { Variant } from "./content";
+import { OPEN_CALLBACK_EVENT } from "./Hero";
+import { WhatsAppButton, WhatsAppIcon } from "./WhatsAppButton";
 
-export function StickyCta() {
+export function StickyCta({ variant }: { variant: Variant }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    // Hidden while either form is on screen, so it never covers the form.
-    const forms = ["book", "book-final"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    if (forms.length === 0 || !("IntersectionObserver" in window)) return;
+    const blocks = ["hero-actions", "final-actions"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    if (blocks.length === 0 || !("IntersectionObserver" in window)) {
+      setShow(true);
+      return;
+    }
     const inView = new Set<Element>();
     const io = new IntersectionObserver(
       (entries) => {
@@ -24,7 +30,7 @@ export function StickyCta() {
       },
       { threshold: 0 }
     );
-    forms.forEach((f) => io.observe(f));
+    blocks.forEach((b) => io.observe(b));
     return () => io.disconnect();
   }, []);
 
@@ -34,12 +40,21 @@ export function StickyCta() {
         show ? "visible translate-y-0" : "invisible translate-y-full"
       }`}
     >
-      <div className="mx-auto flex max-w-xl gap-3">
-        <a
-          href="#book"
-          className="flex h-[52px] flex-1 items-center justify-center rounded-xl bg-[#F39C32] text-[17px] font-extrabold text-[#0F1419]"
+      <div className="mx-auto flex max-w-xl gap-2">
+        <WhatsAppButton
+          button="sticky"
+          variant={variant}
+          className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] text-[17px] font-extrabold text-[#0F1419]"
         >
-          Book a demo
+          <WhatsAppIcon />
+          Chat on WhatsApp
+        </WhatsAppButton>
+        <a
+          href="#hero-actions"
+          onClick={() => window.dispatchEvent(new Event(OPEN_CALLBACK_EVENT))}
+          className="flex h-[52px] items-center justify-center rounded-xl border-2 border-[#0F1419] px-3 text-[15px] font-bold text-[#0F1419]"
+        >
+          Call back
         </a>
       </div>
     </div>

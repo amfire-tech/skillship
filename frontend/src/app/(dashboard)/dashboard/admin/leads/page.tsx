@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import { TableRowSkeleton } from "@/components/ui/TableRowSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { API_BASE, getToken } from "@/lib/auth";
+import { WhatsAppTaps } from "@/components/admin/WhatsAppTaps";
 
 interface DemoRequest {
   id: string;
@@ -30,6 +31,23 @@ interface DemoRequest {
   status: "NEW" | "CONTACTED" | "CONVERTED" | "LOST";
   triage_notes: string;
   created_at: string;
+  channel?: "form" | "callback" | "whatsapp";
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  utm_source?: string;
+  utm_term?: string;
+}
+
+const channelLabel: Record<string, string> = { form: "Form", callback: "Call-back", whatsapp: "WhatsApp" };
+
+/** "Google Ads · WhatsApp · robotics lab for school", so ad leads stand out. */
+function sourceLabel(lead: DemoRequest): string {
+  const google = Boolean(lead.gclid || lead.gbraid || lead.wbraid);
+  const base = google ? "Google Ads" : lead.utm_source ? lead.utm_source : "Website";
+  const parts = [base, channelLabel[lead.channel ?? "form"]];
+  if (google && lead.utm_term) parts.push(lead.utm_term);
+  return parts.join(" · ");
 }
 
 const studentRangeLabel: Record<string, string> = {
@@ -305,8 +323,9 @@ export default function DemoRequestsPage() {
                             {lead.school_name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="max-w-[200px] truncate font-semibold text-[var(--foreground)]">{lead.school_name}</p>
+                            <p className="max-w-[200px] truncate font-semibold text-[var(--foreground)]">{lead.school_name || "School not given yet"}</p>
                             <p className="max-w-[200px] truncate text-xs text-[var(--muted-foreground)]">{lead.principal_name}</p>
+                            <p className="max-w-[220px] truncate text-[11px] font-semibold text-primary">{sourceLabel(lead)}</p>
                           </div>
                         </div>
                       </td>
@@ -444,6 +463,8 @@ export default function DemoRequestsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <WhatsAppTaps onLeadMade={load} />
     </div>
   );
 }

@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/v1/career/", include("apps.career.urls")),
     path("api/v1/exam-alerts/", include("apps.exam_alerts.urls")),
     path("api/v1/demo-requests/", include("apps.leads.urls")),
+    path("api/v1/whatsapp-taps/", include("apps.leads.tap_urls")),
     path("api/v1/gallery/", include("apps.gallery.urls")),
     # Health check
     path("", include("apps.common.urls")),

@@ -60,11 +60,37 @@ class TestPublicCreate:
 
     def test_missing_required_field_is_rejected(self, api_client: APIClient):
         payload = _valid_payload()
-        del payload["schoolName"]
+        del payload["principalName"]
         response = api_client.post(LIST_URL, payload, format="json")
         assert response.status_code == 400
-        assert "schoolName" in response.data
+        assert "principalName" in response.data
         assert DemoRequest.objects.count() == 0
+
+    def test_callback_form_needs_only_role_name_and_mobile(self, api_client: APIClient):
+        payload = {
+            "channel": "callback",
+            "principalName": "Test Lead",
+            "phoneNumber": "+919000000001",
+            "role": "principal",
+            "studentRange": "not-asked",
+            "gclid": "test-gclid",
+        }
+        response = api_client.post(LIST_URL, payload, format="json")
+        assert response.status_code == 201, response.content
+        lead = DemoRequest.objects.get()
+        assert lead.channel == "callback"
+        assert lead.school_name == ""
+        assert lead.city == ""
+        assert lead.gclid == "test-gclid"
+
+    def test_public_cannot_claim_whatsapp_channel(self, api_client: APIClient):
+        response = api_client.post(LIST_URL, _valid_payload(channel="whatsapp"), format="json")
+        assert response.status_code == 400
+        assert DemoRequest.objects.count() == 0
+
+    def test_default_channel_is_form(self, api_client: APIClient):
+        api_client.post(LIST_URL, _valid_payload(), format="json")
+        assert DemoRequest.objects.get().channel == "form"
 
     def test_invalid_email_is_rejected(self, api_client: APIClient):
         response = api_client.post(
