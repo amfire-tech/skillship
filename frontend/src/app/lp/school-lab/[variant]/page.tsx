@@ -16,13 +16,15 @@
  *     location ID), big + the 49 s founder video, playing at once, with
  *     sound when the browser allows it + the two actions
  *   2 Logos: others already trust us
- *   3 Lab tour (32 s; starts when on screen, and the first video stops). ?v=cost shows "what the cost
- *     depends on" before it; the other versions show that before the FAQ
- *   3 Why now: three dated facts (the deadline is real)
- *   5 The big idea: an AI School = lab + teachers + software, we give all three
- *   6 the 11 labs, 8 the PCB lab (proof, in pictures)
- *   9 The Skillship app (software others don't have)
- *  10 How it works, 11 comparison (10 rows), 12 two promises
+ *   3 Lab tour (32 s; starts when on screen, and the first video stops).
+ *     ?v=cost shows "what the cost depends on" before it; the other versions
+ *     show that near the end. No second video in Bengaluru and Hyderabad.
+ *   4 The big idea: an AI School = lab + teachers + software (IaaS, TaaS,
+ *     SaaS), we give all three
+ *   5 the 11 labs, 6 the PCB lab (proof, in pictures)
+ *   7 The Skillship app (software others don't have)
+ *   8 How it works, 9 comparison (10 rows), 10 two promises, 11 cost
+ *  12 Why now: three dated facts (the deadline is real)
  *  13 FAQ, 14 the question again with the form
  * Research behind the order: growth/03-ads/google-launch/research/08.
  * Every section ends with a way to book.
@@ -334,29 +336,8 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
           </section>
         </HideInSouth>
 
-        {/* 4 · Why now: three dated facts. Real urgency, no countdown tricks. */}
-        <section className="px-5 py-14 sm:py-20" aria-labelledby="now-title">
-          <div className="mx-auto max-w-6xl">
-            <Kicker>Why now</Kicker>
-            <Title id="now-title">
-              AI is now part of school. <span className={ACCENT}>Is yours ready?</span>
-            </Title>
-            <ul className="mt-8 grid gap-4 md:grid-cols-3">
-              {WHY_NOW.map((w) => (
-                <li key={w.big} className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-6">
-                  <p className={`${H} text-[34px] font-extrabold leading-none text-[#0F1419]`}>{w.big}</p>
-                  <p className="mt-3 text-[17px] leading-relaxed">{w.body}</p>
-                  <p className="mt-3 text-[13px] text-[#5f6770]">Source: {w.source}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
-              The schools that move first win the parents who are asking. The ones that wait end up with a rushed lab.
-            </p>
-          </div>
-        </section>
-
-        {/* 4 · The big idea: three parts of an AI School, all from us. */}
+        {/* 4 · The big idea: three parts of an AI School, all from us. Right after the
+            lab tour (after the logos or the cost where there is no second video). */}
         <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="pillars-title">
           <div className="mx-auto max-w-6xl">
             <Kicker>What makes an AI school</Kicker>
@@ -379,7 +360,11 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                         {i + 1} · {p.tag}
                       </span>
                     </div>
-                    <h3 className={`${H} mt-5 text-[24px] font-extrabold leading-tight`}>{p.title}</h3>
+                    <p className="mt-5 text-[15px] font-bold text-[#a35c10]">
+                      <span className={`${H} mr-2 text-[22px] font-extrabold`}>{p.model}</span>
+                      {p.modelName}
+                    </p>
+                    <h3 className={`${H} mt-1 text-[24px] font-extrabold leading-tight`}>{p.title}</h3>
                     <p className="mt-1 text-[17px] text-[#4A5560]">{p.body}</p>
                     <ul className="mt-4 space-y-2">
                       {p.points.map((t) => (
@@ -605,6 +590,29 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
         )}
 
         {variant !== "cost" && <CostSection variant={variant} />}
+
+        {/* 12 · Why now: three dated facts, last thing before the FAQ. Real urgency,
+            no countdown tricks. */}
+        <section className="bg-[#fff] px-5 py-14 sm:py-20" aria-labelledby="now-title">
+          <div className="mx-auto max-w-6xl">
+            <Kicker>Why now</Kicker>
+            <Title id="now-title">
+              AI is now part of school. <span className={ACCENT}>Is yours ready?</span>
+            </Title>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {WHY_NOW.map((w) => (
+                <li key={w.big} className="rounded-2xl border border-[#e6dfd0] bg-[#FAF7F0] p-6">
+                  <p className={`${H} text-[34px] font-extrabold leading-none text-[#0F1419]`}>{w.big}</p>
+                  <p className="mt-3 text-[17px] leading-relaxed">{w.body}</p>
+                  <p className="mt-3 text-[13px] text-[#5f6770]">Source: {w.source}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-[#4A5560]">
+              The schools that move first win the parents who are asking. The ones that wait end up with a rushed lab.
+            </p>
+          </div>
+        </section>
 
         {/* 14 · FAQ: native details elements, no script. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="faq-title">

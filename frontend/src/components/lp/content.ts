@@ -112,11 +112,12 @@ export const WHY_NOW = [
   { big: "Today", body: "Schools are already showing robotics labs in their admission ads.", source: "Meta Ad Library, Dec 2026" },
 ];
 
-/** The three parts of an AI School (from the Skillship AI School Catalogue). */
+/** The three parts of an AI School and their models (from the Skillship AI School Catalogue). */
 export const PILLARS = [
   {
     tag: "The lab",
-    model: "Infrastructure",
+    model: "IaaS",
+    modelName: "Infrastructure as a Service",
     icon: "school",
     title: "11 labs in one room",
     body: "We set it up, keep it working and repair it.",
@@ -124,7 +125,8 @@ export const PILLARS = [
   },
   {
     tag: "The teachers",
-    model: "Training",
+    model: "TaaS",
+    modelName: "Training as a Service",
     icon: "users",
     title: "A trained teacher on your campus",
     body: "And your own teachers trained in AI.",
@@ -132,7 +134,8 @@ export const PILLARS = [
   },
   {
     tag: "The software",
-    model: "Software",
+    model: "SaaS",
+    modelName: "Software as a Service",
     icon: "code",
     title: "AI software for everyone",
     body: "For students, teachers and management.",
