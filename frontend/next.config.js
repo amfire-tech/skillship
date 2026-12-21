@@ -19,14 +19,19 @@ const nextConfig = {
   async rewrites() {
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
     return {
-      // Ads landing page: serve the two prebuilt static versions at the URLs
-      // the ads use (?v=skill-lab, or none). The browser keeps the full URL,
+      // Ads landing page: serve the three prebuilt static versions at the URLs
+      // the ads use (?v=skill-lab, ?v=cost, or none). The browser keeps the full URL,
       // so gclid and UTMs still reach the tracking code. Owner: Navanish.
       beforeFiles: [
         {
           source: "/lp/school-lab",
           has: [{ type: "query", key: "v", value: "skill-lab" }],
           destination: "/lp/school-lab/skill-lab",
+        },
+        {
+          source: "/lp/school-lab",
+          has: [{ type: "query", key: "v", value: "cost" }],
+          destination: "/lp/school-lab/cost",
         },
         { source: "/lp/school-lab", destination: "/lp/school-lab/lab" },
       ],

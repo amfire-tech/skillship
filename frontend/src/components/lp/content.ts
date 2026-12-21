@@ -18,10 +18,10 @@
  *   - No call button: the page offers WhatsApp, or a call back from us.
  */
 
-export type Variant = "skill-lab" | "lab";
+export type Variant = "skill-lab" | "lab" | "cost";
 
 export function toVariant(v: string | string[] | undefined): Variant {
-  return v === "skill-lab" ? "skill-lab" : "lab";
+  return v === "skill-lab" || v === "cost" ? v : "lab";
 }
 
 export const CONTACT = {
@@ -37,22 +37,29 @@ export const CONTACT = {
 };
 
 /**
- * The headline repeats what the principal searched. Ad group
- * "CBSE Composite Skill Lab" → ?v=skill-lab; ad group "Robotics, AI and STEM
- * lab" → ?v=lab. Keep both in step with the ad headlines.
+ * The headline repeats what the principal searched. Ad group "CSL buyers" →
+ * ?v=skill-lab; "Robotics lab" → ?v=lab; "Lab cost" → ?v=cost. Keep all three
+ * in step with the ad headlines. Short: on a phone the headline, the offer and
+ * the founder video have to share the first screen.
  */
 export const HERO: Record<Variant, { eyebrow: string; lead: string; accent: string; sub: string }> = {
   "skill-lab": {
     eyebrow: "For CBSE principals and school owners",
-    lead: "Your CBSE Composite Skill Lab.",
+    lead: "CBSE Composite Skill Lab for your school.",
     accent: "We build it. We run it.",
     sub: "The lab, a trained teacher and AI software, from one team. Ready before CBSE's 22 Aug 2027 deadline.",
   },
   lab: {
     eyebrow: "For principals and school owners",
-    lead: "An AI, robotics and STEM lab for your school.",
+    lead: "Robotics and AI lab for your school.",
     accent: "We build it. We run it.",
     sub: "The lab, a trained teacher and AI software, from one team. Your school becomes an AI school.",
+  },
+  cost: {
+    eyebrow: "For principals and school owners",
+    lead: "What does a lab cost for your school?",
+    accent: "Ask us on WhatsApp.",
+    sub: "Composite skill, robotics, AI or STEM lab: tell us your number of students and which labs you want.",
   },
 };
 
@@ -69,6 +76,15 @@ export const QUESTION: Record<
     answers: [
       { value: "not-ready", label: "Not yet. Help us get ready.", reply: "Good call. Let's get you ready." },
       { value: "started", label: "We've started. Show us more.", reply: "Great. Let's see what's missing." },
+      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+    ],
+  },
+  cost: {
+    ask: "Do you want to know the cost for your school?",
+    note: "It depends on your students and the labs you choose.",
+    answers: [
+      { value: "yes-soon", label: "Yes, we plan to buy.", reply: "Let's work it out for your school." },
+      { value: "deciding", label: "Maybe. Help us decide.", reply: "A demo will help you decide." },
       { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
     ],
   },
@@ -210,7 +226,7 @@ export const PROMISES = [
 ];
 
 export const STEPS = [
-  { title: "Book a demo", body: `Tell us about your school. We reach you ${CONTACT.callbackPromise}.` },
+  { title: "Message us", body: `Tell us about your school. We reach you ${CONTACT.callbackPromise}.` },
   { title: "See it working", body: "The lab, the software and how a class runs." },
   { title: "Get your plan", body: "Made for your rooms, timetable and classes." },
   { title: "Classes start", body: "We set up the lab, place the teacher and begin." },
@@ -281,42 +297,21 @@ export const LOGOS = [
   "/schools/logo-12.webp",
 ];
 
-/** Videos: a file under /public/lp/. The section stays hidden until the file is on the server. */
-/**
- * Google's location IDs (geotargets-2026-10-06.csv) for the campaign's 11
- * cities. The ads add `loc={loc_physical_ms}` to the URL, so the page knows
- * the visitor's city without asking.
- */
-export const CITY_BY_LOCATION: Record<string, string> = {
-  "1007753": "Ahmedabad",
-  "1007760": "Surat",
-  "1007761": "Vadodara",
-  "1007768": "Bengaluru",
-  "1007740": "Hyderabad",
-  "9075215": "Delhi",
-  "1007751": "New Delhi",
-  "1007785": "Mumbai",
-  "1007808": "Udaipur",
-  "1007748": "Jamshedpur",
-  "9040183": "Agra",
-  "1007788": "Pune",
-};
-
 /** Gujarat gets the free offline demo; every other city, a demo at school. */
 export const GUJARAT_CITIES = ["Ahmedabad", "Surat", "Vadodara"];
 /** Hindi founder video: never shown in these cities (decision of 19 Dec 2026). */
 export const NO_FOUNDER_VIDEO_CITIES = ["Bengaluru", "Hyderabad"];
 
-export type Offer = { pill: string; button: string; ask: string };
+export type Offer = { big: string; rest: string; ask: string };
 export const OFFER: Record<"gujarat" | "other", Offer> = {
   gujarat: {
-    pill: "Free offline demo at your school",
-    button: "Chat on WhatsApp",
+    big: "FREE",
+    rest: "offline demo at your school",
     ask: "I'd like the free offline demo of your lab at our school.",
   },
   other: {
-    pill: "Get a demo at your school",
-    button: "Chat on WhatsApp",
+    big: "",
+    rest: "Get a demo at your school",
     ask: "I'd like a demo of your lab for our school.",
   },
 };
@@ -329,27 +324,41 @@ export const CBSE_LINE = "Skillship's lab meets CBSE's Composite Skill Lab requi
  * the city is filled in when the ad told us. The ref at the end is only a
  * backup: every tap is also logged with its click ID and time.
  */
-export function whatsappMessage(o: { gujarat: boolean; city?: string; ref?: string }) {
+export function whatsappMessage(o: { gujarat: boolean; city?: string; ref?: string; variant?: Variant }) {
   const offer = o.gujarat ? OFFER.gujarat : OFFER.other;
-  const city = o.city && o.city !== "New Delhi" ? o.city : o.city === "New Delhi" ? "Delhi" : "____ (city)";
-  const text = `Hi Skillship, I'm the principal/owner of ____ (school name), ${city}. ${offer.ask}`;
+  const cost = o.variant === "cost" ? "Please tell me the cost of a lab for our school. " : "";
+  const text = `Hi Skillship, I'm the principal/owner of ____ (school name), ${o.city || "____ (city)"}. ${cost}${offer.ask}`;
   return o.ref ? `${text}\n\nRef ${o.ref}` : text;
 }
 
+/**
+ * The two videos from the Meta ads (21 Dec 2026), with burned-in captions, so
+ * they work muted. "G" ends with the free offline demo (Gujarat), "A" with
+ * "Get a demo". All show and say "plans from ₹99" (Harsh's OK, 21 Dec 2026).
+ * H.264, on the VPS disk (/root/skillship-downloads/lp/), served by nginx at
+ * /media-lp/, not in git. Locally: frontend/public/media-lp/.
+ */
 export const VIDEOS = {
-  // 32-second lab tour from the Meta ads (M2), with burned-in captions, so it
-  // works muted. "G" ends with the free offline demo (Gujarat); "A" with
-  // "Get a demo". Both show and say "plans from ₹99" (Harsh's OK, 21 Dec).
-  // 540x960 H.264, ~2.7 MB, on the VPS disk like the reel below.
+  /** Founder, 49 s, Hindi, 4:5 (720x900, ~4.6 MB). First on the page. */
+  founder: {
+    gujarat: { src: "/media-lp/founder-G.mp4", poster: "/lp/founder-poster.webp" },
+    other: { src: "/media-lp/founder-A.mp4", poster: "/lp/founder-poster.webp" },
+  },
+  /** Lab tour, 32 s, 9:16 (540x960, ~2.7 MB). Further down the page. */
+  /** The same tour in 4:5, first on the page in Bengaluru and Hyderabad. */
+  tourTop: { src: "/media-lp/lab-tour-A-4x5.mp4", poster: "/lp/lab-tour-A-poster.webp" },
   tour: {
     gujarat: { src: "/media-lp/lab-tour-G.mp4", poster: "/lp/lab-tour-G-poster.webp" },
     other: { src: "/media-lp/lab-tour-A.mp4", poster: "/lp/lab-tour-A-poster.webp" },
   },
-  // IMG_7932 (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
-  // "lab setup, dedicated instructors, AI enabled software". 97 MB → 5.5 MB.
-  // Served by nginx from the VPS disk (see VideoGate.tsx), not from git.
-  lab: { src: "/media-lp/csl-reel.mp4", poster: "/lp/csl-reel-poster.webp", title: "Watch · 80 seconds" },
 };
+
+/** What the price depends on. No figures here: only the FAQ gives the ₹99 line. */
+export const COST_FACTORS = [
+  { title: "Your students", body: "How many students will use the lab." },
+  { title: "Your labs", body: "Which plan you choose. The higher plans have more labs." },
+  { title: "Your room", body: "The room you have, and what is already in it." },
+];
 
 /**
  * Principal testimonials: add only real quotes with Skillship's permission

@@ -1,8 +1,9 @@
 /*
  * File:    frontend/src/app/lp/school-lab/page.tsx
  * Purpose: Google Ads landing page for school decision makers.
- *          /lp/school-lab?v=skill-lab  → "CBSE Composite Skill Lab" ad group
- *          /lp/school-lab?v=lab        → "Robotics, AI and STEM lab" ad group (default)
+ *          /lp/school-lab?v=skill-lab  → "CSL buyers" ad group
+ *          /lp/school-lab?v=lab        → "Robotics lab" ad group (default)
+ *          /lp/school-lab?v=cost       → "Lab cost" ad group
  * Owner:   Navanish
  *
  * One page, one reader, one action: a principal or school owner taps "Chat on
@@ -12,9 +13,11 @@
  *
  * The story, top to bottom (changed 21 Dec 2026 after 24 clicks, 0 leads):
  *   1 Hero: the words they searched + the offer for their city (from the ad's
- *     location ID) + the 32 s lab tour, playing muted + the two actions
+ *     location ID), big + the 49 s founder video, playing at once, with
+ *     sound when the browser allows it + the two actions
  *   2 Logos: others already trust us
- *   2b Founder video (80 s, tap to play; not in Bengaluru or Hyderabad)
+ *   3 Lab tour (32 s, muted until tapped). ?v=cost shows "what the cost
+ *     depends on" before it; the other versions show that before the FAQ
  *   3 Why now: three dated facts (the deadline is real)
  *   5 The big idea: an AI School = lab + teachers + software, we give all three
  *   6 the 11 labs, 8 the PCB lab (proof, in pictures)
@@ -53,15 +56,14 @@ import {
 } from "lucide-react";
 import { StickyCta } from "@/components/lp/StickyCta";
 import { WhatsAppButton, WhatsAppIcon } from "@/components/lp/WhatsAppButton";
-import { HeroActions, HideInSouth, OfferPill, TourVideo } from "@/components/lp/Hero";
-import { VideoPlayer } from "@/components/lp/VideoPlayer";
-import { VideoGate } from "@/components/lp/VideoGate";
+import { HeroActions, HeroVideo, HideInSouth, LabTourVideo, OfferBanner } from "@/components/lp/Hero";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
   APP,
   CBSE_LINE,
   COMPARE,
   CONTACT,
+  COST_FACTORS,
   FAQ,
   HERO,
   HERO_POINTS,
@@ -72,7 +74,6 @@ import {
   PROMISES,
   STEPS,
   TESTIMONIALS,
-  VIDEOS,
   WHY_NOW,
   toVariant,
   type Mark,
@@ -85,9 +86,9 @@ import {
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--lp-serif", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Book a demo: AI, robotics and Composite Skill Labs for schools",
+  title: "AI, robotics and Composite Skill Labs for schools",
   description:
-    "Skillship builds and runs an AI, robotics and STEM lab in your school: 11 labs, a trained teacher on campus and AI software. Book a demo.",
+    "Skillship builds and runs an AI, robotics and STEM lab in your school: 11 labs, a trained teacher on campus and AI software. Get a demo at your school.",
   robots: { index: false, follow: false },
   alternates: { canonical: "/lp/school-lab" },
 };
@@ -110,10 +111,6 @@ const ICONS: Record<string, LucideIcon> = {
   trophy: Trophy,
   zap: Zap,
 };
-
-// The video is served from the VPS disk, not git; VideoGate shows its section
-// only when the file is there.
-const VIDEO_SRC = VIDEOS.lab.src;
 
 const H = "[font-family:var(--lp-display)]";
 const ACCENT = "[font-family:var(--lp-serif)] font-normal italic text-[#F39C32]";
@@ -149,6 +146,29 @@ function NextStep({ text, dark, variant }: { text: string; dark?: boolean; varia
   );
 }
 
+/** What the price depends on, and one tap to ask for it. No figures. */
+function CostSection({ variant }: { variant: Variant }) {
+  return (
+    <section id="cost" className="scroll-mt-16 px-5 py-14 sm:py-20" aria-labelledby="cost-title">
+      <div className="mx-auto max-w-6xl">
+        <Kicker>Cost</Kicker>
+        <Title id="cost-title">
+          Your cost depends <span className={ACCENT}>on three things.</span>
+        </Title>
+        <ul className="mt-8 grid gap-4 md:grid-cols-3">
+          {COST_FACTORS.map((c) => (
+            <li key={c.title} className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-6">
+              <h3 className={`${H} text-[22px] font-extrabold leading-tight`}>{c.title}</h3>
+              <p className="mt-2 text-[17px] leading-relaxed text-[#4A5560]">{c.body}</p>
+            </li>
+          ))}
+        </ul>
+        <NextStep text="Send us your number of students. We reply within 1 hour (7 am to 10 pm)." variant={variant} />
+      </div>
+    </section>
+  );
+}
+
 function MarkCell({ m, us }: { m: Mark; us?: boolean }) {
   if (m === "yes")
     return (
@@ -176,7 +196,7 @@ function MarkCell({ m, us }: { m: Mark; us?: boolean }) {
 // in the browser for the tracking code.
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return [{ variant: "lab" }, { variant: "skill-lab" }];
+  return [{ variant: "lab" }, { variant: "skill-lab" }, { variant: "cost" }];
 }
 
 export default function SchoolLabLandingPage({ params }: { params: { variant: string } }) {
@@ -214,20 +234,22 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
             lab tour playing muted, then WhatsApp (or a call back). On a phone
             the order is headline → offer → video → actions; on a computer the
             video sits on the right. */}
-        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-6 text-[#f4f1ea] sm:pt-12 lg:pb-20">
+        <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-4 text-[#f4f1ea] sm:pt-12 lg:pb-20">
           <Image src="/lp/lab-hall.webp" alt="" fill sizes="100vw" className="hidden object-cover opacity-25 lg:block" />
           <div className="absolute inset-0 hidden bg-gradient-to-r from-[#0F1419] via-[#0F1419]/90 to-[#0F1419]/40 lg:block" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-x-14 lg:gap-y-6">
+          <div className="relative mx-auto grid max-w-6xl gap-3 sm:gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-x-14 lg:gap-y-6">
             <div className="lg:col-start-1 lg:row-start-1 lg:pt-6">
-              <Kicker dark>{hero.eyebrow}</Kicker>
-              <h1 className={`${H} mt-3 text-[32px] font-extrabold leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
-                {hero.lead} <span className={ACCENT}>{hero.accent}</span>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#F39C32] sm:text-[13px] sm:tracking-[0.12em]">{hero.eyebrow}</p>
+              <h1 className={`${H} mt-1.5 text-[26px] font-extrabold leading-[1.08] sm:mt-3 sm:leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
+                {hero.lead} <span className={`${ACCENT} block sm:inline`}>{hero.accent}</span>
               </h1>
-              <OfferPill className="mt-4" />
+              <OfferBanner className="mt-3 sm:mt-6" />
               <p className="mt-4 hidden max-w-[52ch] text-[17px] leading-relaxed text-[#d5d9de] sm:block sm:text-[19px]">{hero.sub}</p>
             </div>
-            <div className="mx-auto w-full max-w-[230px] sm:max-w-[280px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[330px] lg:pt-6">
-              <TourVideo />
+            {/* Phones: as tall as the first screen allows, so the headline, the
+                offer and the whole video show together. */}
+            <div className="mx-auto w-[clamp(232px,calc((100svh_-_312px)*0.8),100%)] sm:w-full sm:max-w-[360px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[440px] lg:pt-6">
+              <HeroVideo />
             </div>
             <div className="w-full max-w-md lg:col-start-1 lg:row-start-2">
               <HeroActions variant={variant} position="hero" />
@@ -266,22 +288,20 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
           </div>
         </section>
 
-        {/* 3 · Founder video: the pitch in 80 seconds, in Hindi. Tap to play.
-            Shown only when the file is on the server, and never in Bengaluru
-            or Hyderabad (decision of 19 Dec 2026). */}
+        {/* 3 · Cost: what the price depends on. First thing after the logos for
+            people who searched the cost; lower down for everyone else. */}
+        {variant === "cost" && <CostSection variant={variant} />}
+
+        {/* 3b · Lab tour: 32 seconds inside a real lab, muted until tapped. In
+            Bengaluru and Hyderabad it is already the first video. */}
         <HideInSouth>
-        <VideoGate src={VIDEO_SRC}>
-          <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-14 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
-            <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[1fr_340px] md:gap-14">
+          <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-12 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
+            <div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-[1fr_330px] md:gap-14">
               <div>
-                <Kicker dark>Watch first</Kicker>
+                <Kicker dark>See the lab</Kicker>
                 <Title id="video-title" dark>
-                  The whole idea, <span className={ACCENT}>in 80 seconds.</span>
+                  Inside a real lab, <span className={ACCENT}>in 32 seconds.</span>
                 </Title>
-                <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
-                  The CBSE deadline, the 11 labs, and the three things we do for your school: set up the lab, give you a trained
-                  teacher, and bring the AI software.
-                </p>
                 <WhatsAppButton
                   button="video"
                   variant={variant}
@@ -291,12 +311,11 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                   Chat on WhatsApp
                 </WhatsAppButton>
               </div>
-              <div className="mx-auto w-full max-w-[300px] md:max-w-none">
-                <VideoPlayer src={VIDEO_SRC} poster={VIDEOS.lab.poster} title={VIDEOS.lab.title} vertical />
+              <div className="mx-auto w-full max-w-[280px] md:max-w-none">
+                <LabTourVideo />
               </div>
             </div>
           </section>
-        </VideoGate>
         </HideInSouth>
 
         {/* 4 · Why now: three dated facts. Real urgency, no countdown tricks. */}
@@ -467,7 +486,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 );
               })}
             </ul>
-            <NextStep text="Book now and your school is set up before the new session." variant={variant} />
+            <NextStep text="Message us now and plan your lab for the new session." variant={variant} />
           </div>
         </section>
 
@@ -569,6 +588,8 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
           </section>
         )}
 
+        {variant !== "cost" && <CostSection variant={variant} />}
+
         {/* 14 · FAQ: native details elements, no script. */}
         <section className="px-5 py-14 sm:py-20" aria-labelledby="faq-title">
           <div className="mx-auto max-w-3xl">
@@ -599,7 +620,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 Your AI school starts <span className={ACCENT}>with one demo.</span>
               </Title>
               <div className="mt-4">
-                <OfferPill />
+                <OfferBanner />
               </div>
               <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
                 Message us on WhatsApp, or ask for a call back. We reply {CONTACT.callbackPromise} and fix a time that suits you.
