@@ -152,7 +152,10 @@ LOGGING = {
         "django": {"handlers": ["stdout"], "level": "INFO", "propagate": False},
         "django.request": {"handlers": ["stdout"], "level": "WARNING", "propagate": False},
         "django.security": {"handlers": ["stdout"], "level": "INFO", "propagate": False},
-        "celery": {"handlers": ["stdout"], "level": "INFO", "propagate": False},
+        # No "celery" entry on purpose. In the worker and beat, celery takes over
+        # the root logger and its handlers; a "celery" logger with
+        # propagate=False ends up with no handler there, so every celery log
+        # line, including the "Unrecoverable error" traceback, was dropped.
         "apps": {"handlers": ["stdout"], "level": "INFO", "propagate": False},
     },
 }

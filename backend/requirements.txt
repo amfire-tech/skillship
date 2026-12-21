@@ -8,6 +8,10 @@ django-celery-beat==2.7.0
 psycopg[binary]==3.2.4
 redis==5.2.1
 celery==5.4.0
+# Pinned: celery only asks for kombu<6, so an unpinned install picks the newest
+# kombu, and kombu 5.7 refuses redis-py older than 6.1. That made the celery
+# worker exit on startup. Bump kombu and redis together.
+kombu==5.4.2
 httpx==0.28.1
 pywebpush==2.3.0
 python-dotenv==1.0.1

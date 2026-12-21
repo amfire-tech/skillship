@@ -215,6 +215,9 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+# Keep retrying the broker on startup (the current default), stated explicitly
+# so celery stops printing a deprecation warning on every start.
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # ── AI Service ────────────────────────────────────────────────────────────────
 AI_SERVICE_URL = os.environ.get("AI_SERVICE_URL", "http://localhost:8001")
