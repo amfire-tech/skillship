@@ -73,12 +73,12 @@ export function PriceTag({ stacked = false, dark = true, className = "" }: { sta
   );
 }
 
-function TourVideo({ sound = false, className = "aspect-[9/16]" }: { sound?: boolean; className?: string }) {
+function TourVideo({ className = "aspect-[9/16]" }: { className?: string }) {
   const ctx = useAdContext();
   const v = ctx.gujarat ? VIDEOS.tour.gujarat : VIDEOS.tour.other;
   if (!ctx.ready) return <Poster src={VIDEOS.tour.other.poster} className={className} />;
   return (
-    <AutoVideo key={v.src} src={v.src} poster={v.poster} title="Lab tour 32s" label="A 32-second tour of a Skillship lab in a school" sound={sound} className={className} />
+    <AutoVideo key={v.src} src={v.src} poster={v.poster} title="Lab tour 32s" label="A 32-second tour of a Skillship lab in a school" className={className} />
   );
 }
 
@@ -101,7 +101,7 @@ export function HeroVideo() {
   const ctx = useAdContext();
   const [missing, setMissing] = useState(false);
   if (!ctx.ready) return <Poster src={VIDEOS.founder.other.poster} className="aspect-[9/16]" />;
-  if (missing || ctx.noFounderVideo) return <TourVideo sound />;
+  if (missing || ctx.noFounderVideo) return <TourVideo />;
   const v = ctx.gujarat ? VIDEOS.founder.gujarat : VIDEOS.founder.other;
   return (
     <AutoVideo
@@ -109,14 +109,13 @@ export function HeroVideo() {
       poster={v.poster}
       title="Founder 49s"
       label="Skillship's founder explains the lab for your school, in Hindi, 49 seconds"
-      sound
       className="aspect-[9/16]"
       onMissing={() => setMissing(true)}
     />
   );
 }
 
-/** Second video, further down: the lab tour, muted until tapped. */
+/** Second video, further down: starts when it is on screen, and the first one stops. */
 export function LabTourVideo() {
   return <TourVideo />;
 }
