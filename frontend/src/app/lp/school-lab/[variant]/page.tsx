@@ -16,7 +16,7 @@
  *     location ID), big + the 49 s founder video, playing at once, with
  *     sound when the browser allows it + the two actions
  *   2 Logos: others already trust us
- *   3 Lab tour (32 s, muted until tapped). ?v=cost shows "what the cost
+ *   3 Lab tour (32 s; starts when on screen, and the first video stops). ?v=cost shows "what the cost
  *     depends on" before it; the other versions show that before the FAQ
  *   3 Why now: three dated facts (the deadline is real)
  *   5 The big idea: an AI School = lab + teachers + software, we give all three
@@ -308,7 +308,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
             people who searched the cost; lower down for everyone else. */}
         {variant === "cost" && <CostSection variant={variant} />}
 
-        {/* 3b · Lab tour: 32 seconds inside a real lab, muted until tapped. In
+        {/* 3b · Lab tour: 32 seconds inside a real lab, plays when on screen. In
             Bengaluru and Hyderabad it is already the first video. */}
         <HideInSouth>
           <section id="video" className="scroll-mt-16 bg-[#0F1419] px-5 py-12 text-[#d5d9de] sm:py-20" aria-labelledby="video-title">
