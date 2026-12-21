@@ -56,7 +56,7 @@ import {
 } from "lucide-react";
 import { StickyCta } from "@/components/lp/StickyCta";
 import { WhatsAppButton, WhatsAppIcon } from "@/components/lp/WhatsAppButton";
-import { HeroActions, HeroVideo, HideInSouth, LabTourVideo, OfferBanner } from "@/components/lp/Hero";
+import { HeroActions, HeroVideo, HideInSouth, LabTourVideo, OfferBanner, PriceTag } from "@/components/lp/Hero";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
   APP,
@@ -146,15 +146,16 @@ function NextStep({ text, dark, variant }: { text: string; dark?: boolean; varia
   );
 }
 
-/** What the price depends on, and one tap to ask for it. No figures. */
+/** The starting price, what the exact price depends on, and one tap to ask for it. */
 function CostSection({ variant }: { variant: Variant }) {
   return (
     <section id="cost" className="scroll-mt-16 px-5 py-14 sm:py-20" aria-labelledby="cost-title">
       <div className="mx-auto max-w-6xl">
         <Kicker>Cost</Kicker>
         <Title id="cost-title">
-          Your cost depends <span className={ACCENT}>on three things.</span>
+          Your exact cost depends <span className={ACCENT}>on three things.</span>
         </Title>
+        <PriceTag dark={false} className="mt-5" />
         <ul className="mt-8 grid gap-4 md:grid-cols-3">
           {COST_FACTORS.map((c) => (
             <li key={c.title} className="rounded-2xl border border-[#e6dfd0] bg-[#fff] p-6">
@@ -231,9 +232,10 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
 
       <main id="main-content">
         {/* 1 · Hero: the words they searched, the offer for their city, the
-            lab tour playing muted, then WhatsApp (or a call back). On a phone
-            the order is headline → offer → video → actions; on a computer the
-            video sits on the right. */}
+            founder video (the full 9:16 frame) with the starting price, then
+            WhatsApp (or a call back). On a phone the order is headline → offer
+            → video beside the price → actions; on a computer the video sits on
+            the right. */}
         <section className="relative overflow-hidden bg-[#0F1419] px-5 pb-12 pt-4 text-[#f4f1ea] sm:pt-12 lg:pb-20">
           <Image src="/lp/lab-hall.webp" alt="" fill sizes="100vw" className="hidden object-cover opacity-25 lg:block" />
           <div className="absolute inset-0 hidden bg-gradient-to-r from-[#0F1419] via-[#0F1419]/90 to-[#0F1419]/40 lg:block" aria-hidden />
@@ -241,15 +243,29 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
             <div className="lg:col-start-1 lg:row-start-1 lg:pt-6">
               <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#F39C32] sm:text-[13px] sm:tracking-[0.12em]">{hero.eyebrow}</p>
               <h1 className={`${H} mt-1.5 text-[26px] font-extrabold leading-[1.08] sm:mt-3 sm:leading-[1.05] tracking-[-0.025em] text-[#fff] sm:text-[50px] lg:text-[56px]`}>
-                {hero.lead} <span className={`${ACCENT} block sm:inline`}>{hero.accent}</span>
+                {hero.lead} <span className={`${ACCENT} hidden sm:inline`}>{hero.accent}</span>
               </h1>
-              <OfferBanner className="mt-3 sm:mt-6" />
+              <OfferBanner variant={variant} position="offer" className="mt-3 sm:mt-6" />
+              <PriceTag className="mt-5 hidden lg:inline-flex" />
               <p className="mt-4 hidden max-w-[52ch] text-[17px] leading-relaxed text-[#d5d9de] sm:block sm:text-[19px]">{hero.sub}</p>
             </div>
-            {/* Phones: as tall as the first screen allows, so the headline, the
-                offer and the whole video show together. */}
-            <div className="mx-auto w-[clamp(232px,calc((100svh_-_312px)*0.8),100%)] sm:w-full sm:max-w-[360px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[440px] lg:pt-6">
-              <HeroVideo />
+            {/* As tall as the screen allows, so the headline, the offer, the
+                price and the whole video show together, with nothing cut off. */}
+            <div className="flex items-stretch gap-3 sm:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:justify-center">
+              <div className="w-[clamp(180px,min(calc((100svh_-_256px)*0.5625),calc(100vw_-_160px)),320px)] shrink-0 lg:w-[clamp(250px,calc((100svh_-_132px)*0.5625),400px)]">
+                <HeroVideo />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-3 sm:max-w-[260px] lg:hidden">
+                <PriceTag stacked />
+                <ul className="space-y-2.5 text-[14px] font-semibold leading-snug text-[#f4f1ea] sm:text-[17px]">
+                  {["11 labs in one room", "Trained teacher on campus", "AI software"].map((t) => (
+                    <li key={t} className="flex gap-1.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2EB6B5]" aria-hidden strokeWidth={3} />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
             <div className="w-full max-w-md lg:col-start-1 lg:row-start-2">
               <HeroActions variant={variant} position="hero" />
@@ -620,7 +636,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 Your AI school starts <span className={ACCENT}>with one demo.</span>
               </Title>
               <div className="mt-4">
-                <OfferBanner />
+                <OfferBanner variant={variant} position="offer_final" />
               </div>
               <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
                 Message us on WhatsApp, or ask for a call back. We reply {CONTACT.callbackPromise} and fix a time that suits you.

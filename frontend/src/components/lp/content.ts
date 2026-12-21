@@ -339,21 +339,22 @@ export function whatsappMessage(o: { gujarat: boolean; city?: string; ref?: stri
  * /media-lp/, not in git. Locally: frontend/public/media-lp/.
  */
 export const VIDEOS = {
-  /** Founder, 49 s, Hindi, 4:5 (720x900, ~4.6 MB). First on the page. */
+  /** Founder, 49 s, Hindi, the full 9:16 frame (720x1280, ~4.9 MB). First on the page. */
   founder: {
-    gujarat: { src: "/media-lp/founder-G.mp4", poster: "/lp/founder-poster.webp" },
-    other: { src: "/media-lp/founder-A.mp4", poster: "/lp/founder-poster.webp" },
+    gujarat: { src: "/media-lp/founder-G-9x16.mp4", poster: "/lp/founder-poster-9x16.webp" },
+    other: { src: "/media-lp/founder-A-9x16.mp4", poster: "/lp/founder-poster-9x16.webp" },
   },
-  /** Lab tour, 32 s, 9:16 (540x960, ~2.7 MB). Further down the page. */
-  /** The same tour in 4:5, first on the page in Bengaluru and Hyderabad. */
-  tourTop: { src: "/media-lp/lab-tour-A-4x5.mp4", poster: "/lp/lab-tour-A-poster.webp" },
+  /** Lab tour, 32 s, 9:16 (540x960, ~2.7 MB). Further down the page; first in Bengaluru and Hyderabad. */
   tour: {
     gujarat: { src: "/media-lp/lab-tour-G.mp4", poster: "/lp/lab-tour-G-poster.webp" },
     other: { src: "/media-lp/lab-tour-A.mp4", poster: "/lp/lab-tour-A-poster.webp" },
   },
 };
 
-/** What the price depends on. No figures here: only the FAQ gives the ₹99 line. */
+/** The only price on the page. Always "per student a month"; never "₹99 a month" alone. */
+export const PRICE = { before: "Plans from", big: "₹99", after: "per student a month" };
+
+/** What the exact price depends on. */
 export const COST_FACTORS = [
   { title: "Your students", body: "How many students will use the lab." },
   { title: "Your labs", body: "Which plan you choose. The higher plans have more labs." },

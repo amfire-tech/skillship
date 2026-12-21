@@ -38,7 +38,7 @@ export function AutoVideo({
   /** For screen readers. */
   label: string;
   sound?: boolean;
-  /** Sets the shape, e.g. "aspect-[4/5]". */
+  /** Sets the shape. Match the file (9:16), so nothing is cut off. */
   className?: string;
   /** The file could not be loaded. */
   onMissing?: () => void;
@@ -167,10 +167,10 @@ export function AutoVideo({
           <span className="rounded-full bg-[#0F1419]/90 px-5 py-2.5 text-[16px] font-bold text-[#fff]">↻ Watch again</span>
         </button>
       ) : muted ? (
-        <button type="button" onClick={() => soundOn("button")} className="absolute inset-0 flex items-start justify-start p-3">
+        <button type="button" onClick={() => soundOn("button")} className="absolute inset-0 flex items-end justify-center p-3">
           <span
             className={`rounded-full bg-[#fff] font-extrabold text-[#0F1419] shadow-[0_6px_20px_rgba(0,0,0,0.45)] ${
-              sound ? "px-4 py-2.5 text-[16px] motion-safe:animate-pulse" : "px-3 py-1.5 text-[13px]"
+              sound ? "px-4 py-2.5 text-[15px] motion-safe:animate-pulse" : "px-3 py-1.5 text-[13px]"
             }`}
           >
             🔊 Tap for sound
@@ -183,7 +183,7 @@ export function AutoVideo({
             mutedByVisitor.current = true;
             if (video.current) video.current.muted = true;
           }}
-          className="absolute left-3 top-3 rounded-full bg-[#0F1419]/85 px-4 py-2 text-[14px] font-bold text-[#fff]"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0F1419]/85 px-4 py-2 text-[14px] font-bold text-[#fff]"
         >
           🔇 Mute
         </button>

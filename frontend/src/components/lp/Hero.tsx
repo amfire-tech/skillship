@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { OFFER, VIDEOS, type Variant } from "./content";
+import { OFFER, PRICE, VIDEOS, type Variant } from "./content";
 import { pushDataLayer } from "./attribution";
 import { AutoVideo } from "./AutoVideo";
 import { useAdContext } from "./useAdContext";
@@ -27,22 +27,49 @@ export const OPEN_CALLBACK_EVENT = "skillship:open-callback";
  * The offer, as big as the headline: FREE demo in Ahmedabad, Surat and
  * Vadodara, "Get a demo at your school" everywhere else. The city comes from
  * the ad click. The height is fixed, so nothing jumps when the city is known.
+ * The whole banner is a button: one tap opens WhatsApp with the message ready.
  */
-export function OfferBanner({ className = "" }: { className?: string }) {
+export function OfferBanner({ variant, position, className = "" }: { variant: Variant; position: string; className?: string }) {
   const ctx = useAdContext();
   const offer = ctx.gujarat ? OFFER.gujarat : OFFER.other;
   return (
-    <div
-      className={`flex min-h-[76px] w-full max-w-[560px] items-center gap-3 rounded-2xl bg-[#F39C32] px-4 py-2.5 text-[#0F1419] shadow-[0_12px_30px_-12px_rgba(243,156,50,0.8)] sm:min-h-[104px] sm:gap-4 sm:px-6 ${className}`}
+    <WhatsAppButton
+      button={position}
+      variant={variant}
+      className={`flex min-h-[80px] w-full max-w-[560px] items-center gap-3 rounded-2xl bg-[#F39C32] px-3.5 py-2.5 text-[#0F1419] shadow-[0_12px_30px_-12px_rgba(243,156,50,0.8)] transition-[background-color,transform] hover:bg-[#ffab42] active:scale-[0.98] sm:min-h-[104px] sm:gap-4 sm:px-6 ${className}`}
     >
       {offer.big && (
-        <span className="[font-family:var(--lp-display)] text-[46px] font-black leading-none tracking-[-0.03em] sm:text-[68px]">{offer.big}</span>
+        <span className="[font-family:var(--lp-display)] text-[42px] font-black leading-none tracking-[-0.03em] sm:text-[68px]">{offer.big}</span>
       )}
-      <p className="[font-family:var(--lp-display)] font-extrabold leading-[1.1] tracking-[-0.02em]">
-        <span className={`block ${offer.big ? "text-[20px] sm:text-[28px]" : "text-[23px] sm:text-[34px]"}`}>{offer.rest}</span>
-        {ctx.city && <span className="mt-1 block text-[14px] font-bold tracking-normal sm:text-[17px]">For schools in {ctx.city}</span>}
+      <span className="min-w-0 flex-1 [font-family:var(--lp-display)] font-extrabold leading-[1.1] tracking-[-0.02em]">
+        <span className={`block ${offer.big ? "text-[18px] sm:text-[28px]" : "text-[22px] sm:text-[34px]"}`}>{offer.rest}</span>
+        <span className="mt-1 block text-[13px] font-bold tracking-normal sm:text-[17px]">{ctx.city ? `In ${ctx.city}. ` : ""}Tap to WhatsApp us</span>
+      </span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#25D366] sm:h-14 sm:w-14">
+        <WhatsAppIcon className="h-6 w-6 sm:h-8 sm:w-8" />
+      </span>
+    </WhatsAppButton>
+  );
+}
+
+/** "Plans from ₹99 per student a month": a card beside the video on phones, one line on computers. */
+export function PriceTag({ stacked = false, dark = true, className = "" }: { stacked?: boolean; dark?: boolean; className?: string }) {
+  const small = `font-bold leading-tight ${dark ? "text-[#f4f1ea]" : "text-[#0F1419]"}`;
+  const big = `[font-family:var(--lp-display)] font-black leading-none tracking-[-0.04em] ${dark ? "text-[#F39C32]" : "text-[#a35c10]"}`;
+  if (stacked)
+    return (
+      <p className={`rounded-2xl border-2 border-[#F39C32] bg-[#F39C32]/10 px-2 py-3 text-center ${className}`}>
+        <span className={`block text-[14px] ${small}`}>{PRICE.before}</span>
+        <span className={`my-1 block text-[44px] ${big}`}>{PRICE.big}</span>
+        <span className={`block text-[14px] ${small}`}>{PRICE.after}</span>
       </p>
-    </div>
+    );
+  return (
+    <p className={`inline-flex items-center gap-3 rounded-2xl border-2 px-5 py-2.5 ${dark ? "border-[#F39C32] bg-[#F39C32]/10" : "border-[#a35c10]/40 bg-[#fff]"} ${className}`}>
+      <span className={`text-[17px] sm:text-[19px] ${small}`}>{PRICE.before}</span>
+      <span className={`text-[44px] sm:text-[52px] ${big}`}>{PRICE.big}</span>
+      <span className={`max-w-[7em] text-[17px] sm:text-[19px] ${small}`}>{PRICE.after}</span>
+    </p>
   );
 }
 
@@ -73,18 +100,17 @@ function Poster({ src, className }: { src: string; className: string }) {
 export function HeroVideo() {
   const ctx = useAdContext();
   const [missing, setMissing] = useState(false);
-  if (!ctx.ready) return <Poster src={VIDEOS.founder.other.poster} className="aspect-[4/5]" />;
-  if (missing) return <TourVideo sound className="aspect-[4/5]" />;
-  const founder = !ctx.noFounderVideo;
-  const v = !founder ? VIDEOS.tourTop : ctx.gujarat ? VIDEOS.founder.gujarat : VIDEOS.founder.other;
+  if (!ctx.ready) return <Poster src={VIDEOS.founder.other.poster} className="aspect-[9/16]" />;
+  if (missing || ctx.noFounderVideo) return <TourVideo sound />;
+  const v = ctx.gujarat ? VIDEOS.founder.gujarat : VIDEOS.founder.other;
   return (
     <AutoVideo
       src={v.src}
       poster={v.poster}
-      title={founder ? "Founder 49s" : "Lab tour 32s (top)"}
-      label={founder ? "Skillship's founder explains the lab for your school, in Hindi, 49 seconds" : "A 32-second tour of a Skillship lab in a school"}
+      title="Founder 49s"
+      label="Skillship's founder explains the lab for your school, in Hindi, 49 seconds"
       sound
-      className="aspect-[4/5]"
+      className="aspect-[9/16]"
       onMissing={() => setMissing(true)}
     />
   );
