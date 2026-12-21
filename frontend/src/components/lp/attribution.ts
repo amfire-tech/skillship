@@ -19,6 +19,12 @@ export const ATTRIBUTION_KEYS = [
   "utm_campaign",
   "utm_term",
   "utm_content",
+  // From the ads' final URL suffix: loc={loc_physical_ms}, adgroup={adgroupid},
+  // mt={matchtype}, dev={device}. Used for the city offer and the tap log.
+  "loc",
+  "adgroup",
+  "mt",
+  "dev",
 ] as const;
 
 type AttributionKey = (typeof ATTRIBUTION_KEYS)[number];

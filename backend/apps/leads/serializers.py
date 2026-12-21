@@ -13,15 +13,20 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from .models import DemoRequest
+from .models import DemoRequest, WhatsAppTap
 
 
 class DemoRequestCreateSerializer(serializers.ModelSerializer):
     """Public POST surface. Anyone can submit; we read nothing privileged off the request."""
 
-    schoolName = serializers.CharField(source="school_name", max_length=200)
+    # School and city may be blank: the landing page's "Prefer a call back?"
+    # form asks only role, name and mobile; the caller fills the rest in.
+    # The /request-demo page still requires both on its side.
+    schoolName = serializers.CharField(
+        source="school_name", max_length=200, required=False, allow_blank=True, default=""
+    )
     principalName = serializers.CharField(source="principal_name", max_length=200)
-    city = serializers.CharField(max_length=100)
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     studentRange = serializers.ChoiceField(
         source="student_range", choices=DemoRequest.StudentRange.choices
     )
@@ -80,10 +85,18 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
     landingVariant = serializers.CharField(
         source="landing_variant", max_length=40, required=False, allow_blank=True
     )
+    # "form" or "callback" from the public site; "whatsapp" is set only by the
+    # Main Admin's "make a lead" action on a WhatsApp tap.
+    channel = serializers.ChoiceField(
+        choices=[DemoRequest.Channel.FORM, DemoRequest.Channel.CALLBACK],
+        required=False,
+        default=DemoRequest.Channel.FORM,
+    )
 
     class Meta:
         model = DemoRequest
         fields = [
+            "channel",
             "schoolName",
             "principalName",
             "city",
@@ -140,6 +153,7 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "utm_content",
             "landing_page",
             "landing_variant",
+            "channel",
             "status",
             "triage_notes",
             "created_at",
@@ -170,6 +184,104 @@ class DemoRequestReadSerializer(serializers.ModelSerializer):
             "utm_content",
             "landing_page",
             "landing_variant",
+            "channel",
             "created_at",
             "updated_at",
         ]
+
+
+# ── WhatsApp taps ────────────────────────────────────────────────────────────
+
+_TAP_FIELDS = {
+    # camelCase from the page → model field
+    "button": "button",
+    "ref": "ref",
+    "gclid": "gclid",
+    "gbraid": "gbraid",
+    "wbraid": "wbraid",
+    "utmSource": "utm_source",
+    "utmMedium": "utm_medium",
+    "utmCampaign": "utm_campaign",
+    "utmTerm": "utm_term",
+    "utmContent": "utm_content",
+    "adGroupId": "ad_group_id",
+    "matchType": "match_type",
+    "locationId": "location_id",
+    "city": "city",
+    "device": "device",
+    "landingPage": "landing_page",
+    "landingVariant": "landing_variant",
+}
+
+
+class WhatsAppTapCreateSerializer(serializers.ModelSerializer):
+    """Public POST from the landing page. Every field optional and trimmed to
+    its column, so a long or odd URL can never make the tap fail."""
+
+    class Meta:
+        model = WhatsAppTap
+        fields: list[str] = []
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Expected an object.")
+        out = {}
+        for key, field in _TAP_FIELDS.items():
+            value = data.get(key, "")
+            if not isinstance(value, str):
+                value = "" if value is None else str(value)
+            out[field] = value.strip()[: WhatsAppTap._meta.get_field(field).max_length]
+        return out
+
+    def create(self, validated_data):
+        return WhatsAppTap.objects.create(**validated_data)
+
+
+class WhatsAppTapReadSerializer(serializers.ModelSerializer):
+    """Main Admin list and triage. Only status, chat_phone and notes change."""
+
+    from_google = serializers.BooleanField(read_only=True)
+    demo_request = serializers.PrimaryKeyRelatedField(read_only=True, pk_field=serializers.UUIDField())
+
+    class Meta:
+        model = WhatsAppTap
+        fields = [
+            "id",
+            "created_at",
+            "button",
+            "ref",
+            "from_google",
+            "gclid",
+            "gbraid",
+            "wbraid",
+            "utm_source",
+            "utm_medium",
+            "utm_campaign",
+            "utm_term",
+            "utm_content",
+            "ad_group_id",
+            "match_type",
+            "location_id",
+            "city",
+            "device",
+            "landing_page",
+            "landing_variant",
+            "status",
+            "chat_phone",
+            "demo_request",
+            "notes",
+        ]
+        read_only_fields = [f for f in fields if f not in ("status", "chat_phone", "notes")]
+
+
+class WhatsAppTapToLeadSerializer(serializers.Serializer):
+    """What the team types in after matching a chat to a tap."""
+
+    principalName = serializers.CharField(max_length=200)
+    phoneNumber = serializers.CharField(max_length=30)
+    schoolName = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    role = serializers.ChoiceField(
+        choices=DemoRequest.Role.choices, required=False, allow_blank=True, default=""
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, default="")

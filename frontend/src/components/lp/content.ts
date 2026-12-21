@@ -6,11 +6,16 @@
  * Written for one reader: a principal or school owner who just searched for a
  * lab. Short sentences, everyday words, one idea per line.
  * Rules (Skillship's decisions; change only with their yes):
- *   - No prices, no payment terms, never "free". Price comes after the demo.
- *   - Never "CBSE-approved" (CBSE approves no vendor), never "compulsory".
+ *   - Price: only "plans from ₹99 per student a month" (Harsh's OK, 21 Dec
+ *     2026). No other price or payment terms. Exact price after the demo.
+ *   - "Free" only in "Free offline demo at your school", and only for
+ *     Ahmedabad, Surat and Vadodara (same as the Meta ads, 21 Dec 2026).
+ *   - The lab "meets CBSE's Composite Skill Lab requirements" (confirmed by
+ *     Skillship 21 Dec 2026). Never "CBSE-approved" (CBSE approves no
+ *     vendor), never "compulsory", never tie the CBSE line to ₹99.
  *   - "11 labs", never 18. PCB: "India's only" with its basis line.
  *   - Never "guaranteed". Never say when the app or software will be ready.
- *   - No call button: the page offers a demo or WhatsApp.
+ *   - No call button: the page offers WhatsApp, or a call back from us.
  */
 
 export type Variant = "skill-lab" | "lab";
@@ -20,9 +25,11 @@ export function toVariant(v: string | string[] | undefined): Variant {
 }
 
 export const CONTACT = {
-  phoneDisplay: "+91 93684 08577",
-  whatsappNumber: "919368408577",
-  whatsappMessage: "Hello Skillship, I'm from a school and I'd like to book a demo.",
+  // The number the Meta ads use and the team answers (Navanish, 21 Dec 2026:
+  // on this page only; the rest of skillship.in keeps 93684 08577).
+  phoneDisplay: "+91 93156 12176",
+  whatsappNumber: "919315612176",
+  whatsappMessage: "Hi Skillship, I'm the principal/owner of ____ (school name), ____ (city). I'd like a demo of your lab for our school.",
   email: "info@skillship.in",
   address: "41/143 E-5, Near Shilpgram, Tajmahal Road, Agra, Uttar Pradesh 282006",
   legalName: "Skillship Edutech",
@@ -216,7 +223,7 @@ export const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "It depends on your school and the labs you choose, so we share the price after the demo. One promise: you get the best price in the market.",
+    a: "Plans start from ₹99 per student a month. Your exact price depends on your school and the labs you choose, so we share it after the demo. One promise: you get the best price in the market.",
   },
   {
     q: "Do we need to hire a teacher for the lab?",
@@ -275,7 +282,69 @@ export const LOGOS = [
 ];
 
 /** Videos: a file under /public/lp/. The section stays hidden until the file is on the server. */
+/**
+ * Google's location IDs (geotargets-2026-10-06.csv) for the campaign's 11
+ * cities. The ads add `loc={loc_physical_ms}` to the URL, so the page knows
+ * the visitor's city without asking.
+ */
+export const CITY_BY_LOCATION: Record<string, string> = {
+  "1007753": "Ahmedabad",
+  "1007760": "Surat",
+  "1007761": "Vadodara",
+  "1007768": "Bengaluru",
+  "1007740": "Hyderabad",
+  "9075215": "Delhi",
+  "1007751": "New Delhi",
+  "1007785": "Mumbai",
+  "1007808": "Udaipur",
+  "1007748": "Jamshedpur",
+  "9040183": "Agra",
+  "1007788": "Pune",
+};
+
+/** Gujarat gets the free offline demo; every other city, a demo at school. */
+export const GUJARAT_CITIES = ["Ahmedabad", "Surat", "Vadodara"];
+/** Hindi founder video: never shown in these cities (decision of 19 Dec 2026). */
+export const NO_FOUNDER_VIDEO_CITIES = ["Bengaluru", "Hyderabad"];
+
+export type Offer = { pill: string; button: string; ask: string };
+export const OFFER: Record<"gujarat" | "other", Offer> = {
+  gujarat: {
+    pill: "Free offline demo at your school",
+    button: "Chat on WhatsApp",
+    ask: "I'd like the free offline demo of your lab at our school.",
+  },
+  other: {
+    pill: "Get a demo at your school",
+    button: "Chat on WhatsApp",
+    ask: "I'd like a demo of your lab for our school.",
+  },
+};
+
+/** The CBSE line (Skillship confirmed the lab meets the rule, 21 Dec 2026). */
+export const CBSE_LINE = "Skillship's lab meets CBSE's Composite Skill Lab requirements, and goes beyond them.";
+
+/**
+ * The typed WhatsApp message. Blanks the visitor fills in or sends as is;
+ * the city is filled in when the ad told us. The ref at the end is only a
+ * backup: every tap is also logged with its click ID and time.
+ */
+export function whatsappMessage(o: { gujarat: boolean; city?: string; ref?: string }) {
+  const offer = o.gujarat ? OFFER.gujarat : OFFER.other;
+  const city = o.city && o.city !== "New Delhi" ? o.city : o.city === "New Delhi" ? "Delhi" : "____ (city)";
+  const text = `Hi Skillship, I'm the principal/owner of ____ (school name), ${city}. ${offer.ask}`;
+  return o.ref ? `${text}\n\nRef ${o.ref}` : text;
+}
+
 export const VIDEOS = {
+  // 32-second lab tour from the Meta ads (M2), with burned-in captions, so it
+  // works muted. "G" ends with the free offline demo (Gujarat); "A" with
+  // "Get a demo". Both show and say "plans from ₹99" (Harsh's OK, 21 Dec).
+  // 540x960 H.264, ~2.7 MB, on the VPS disk like the reel below.
+  tour: {
+    gujarat: { src: "/media-lp/lab-tour-G.mp4", poster: "/lp/lab-tour-G-poster.webp" },
+    other: { src: "/media-lp/lab-tour-A.mp4", poster: "/lp/lab-tour-A-poster.webp" },
+  },
   // IMG_7932 (80 s, vertical): the Aug 2027 deadline, the 11 labs, and
   // "lab setup, dedicated instructors, AI enabled software". 97 MB → 5.5 MB.
   // Served by nginx from the VPS disk (see VideoGate.tsx), not from git.

@@ -39,7 +39,7 @@ import httpx
 import jwt
 from django.conf import settings
 
-from .models import DemoRequest
+from .models import DemoRequest, WhatsAppTap
 
 logger = logging.getLogger(__name__)
 
@@ -150,12 +150,21 @@ def _call(method: str, path: str, **kwargs) -> dict:
 # ── Rows ─────────────────────────────────────────────────────────────────────
 
 
+_CHANNEL_LABEL = {
+    DemoRequest.Channel.CALLBACK: "call-back form",
+    DemoRequest.Channel.WHATSAPP: "WhatsApp",
+}
+
+
 def _source(lead: DemoRequest) -> str:
     if lead.gclid or lead.gbraid or lead.wbraid:
-        return "Google Ads"
-    if lead.utm_source:
-        return f"{lead.utm_source} / {lead.utm_medium or '-'}"
-    return "Website"
+        base = "Google Ads"
+    elif lead.utm_source:
+        base = f"{lead.utm_source} / {lead.utm_medium or '-'}"
+    else:
+        base = "Website"
+    how = _CHANNEL_LABEL.get(lead.channel)
+    return f"{base} · {how}" if how else base
 
 
 def sheet_row(lead: DemoRequest) -> list[str]:
@@ -226,3 +235,100 @@ def push_to_sheet(lead: DemoRequest) -> None:
         append_rows([sheet_row(lead)])
     except Exception as exc:  # noqa: BLE001 — best-effort copy; sync_leads_sheet repairs gaps
         logger.warning("Sheet push failed for lead %s: %s", lead.id, exc)
+
+
+# ── WhatsApp taps tab ────────────────────────────────────────────────────────
+# A second tab in the same spreadsheet. One row per tap on "Chat on WhatsApp".
+# When a chat arrives on WhatsApp, the team finds the tap a minute or two
+# before it, fills "Chat from (phone)" and "Matched?", and makes the lead in
+# the CRM (WhatsApp taps → "Make lead"), which adds it to the first tab.
+
+TAP_TAB = "WhatsApp taps"
+TAP_HEADERS = [
+    "Tapped (IST)",
+    "Source",
+    "Keyword",
+    "Match type",
+    "Ad group ID",
+    "Ad ID",
+    "City",
+    "Device",
+    "Button",
+    "Ref",
+    "Page",
+    "Click ID",
+    "Tap ID",
+    "Chat from (phone)",
+    "Matched?",
+    "Notes",
+]
+TAP_LAST_COLUMN = "P"
+_tab_ready = {"value": False}
+
+
+def tap_row(tap: WhatsAppTap) -> list[str]:
+    tapped = tap.created_at.astimezone(IST).strftime("%d %b %Y, %H:%M:%S") if tap.created_at else ""
+    if tap.from_google:
+        source = "Google Ads"
+    elif tap.utm_source:
+        source = f"{tap.utm_source} / {tap.utm_medium or '-'}"
+    else:
+        source = "Website"
+    return [
+        tapped,
+        source,
+        tap.utm_term,
+        tap.match_type,
+        tap.ad_group_id,
+        tap.utm_content,
+        tap.city or (f"loc {tap.location_id}" if tap.location_id else ""),
+        tap.device,
+        tap.button,
+        tap.ref,
+        tap.landing_variant,
+        tap.gclid or tap.gbraid or tap.wbraid,
+        str(tap.id),
+        "",
+        "",
+        "",
+    ]
+
+
+def _quoted(tab: str) -> str:
+    return "'" + tab.replace("'", "''") + "'"
+
+
+def ensure_tap_tab() -> None:
+    """Create the "WhatsApp taps" tab with its header row, once."""
+    if _tab_ready["value"]:
+        return
+    meta = _call("GET", "", params={"fields": "sheets.properties.title"})
+    titles = {s["properties"]["title"] for s in meta.get("sheets", [])}
+    if TAP_TAB not in titles:
+        _call(
+            "POST",
+            ":batchUpdate",
+            json={"requests": [{"addSheet": {"properties": {"title": TAP_TAB}}}]},
+        )
+    rng = f"{_quoted(TAP_TAB)}!A1:{TAP_LAST_COLUMN}1"
+    first = _call("GET", f"/values/{rng}").get("values", [])
+    if not (first and any(str(c).strip() for c in first[0])):
+        _call("PUT", f"/values/{rng}", params={"valueInputOption": "RAW"}, json={"values": [TAP_HEADERS]})
+    _tab_ready["value"] = True
+
+
+def push_tap_to_sheet(tap: WhatsAppTap) -> None:
+    """Append one tap to the "WhatsApp taps" tab. Never raises."""
+    if not is_configured():
+        return
+    try:
+        ensure_tap_tab()
+        _call(
+            "POST",
+            f"/values/{_quoted(TAP_TAB)}!A1:{TAP_LAST_COLUMN}1:append",
+            params={"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
+            json={"values": [tap_row(tap)]},
+        )
+    except Exception as exc:  # noqa: BLE001 — best-effort copy, the CRM row is the record
+        _tab_ready["value"] = False
+        logger.warning("Sheet push failed for WhatsApp tap %s: %s", tap.id, exc)
