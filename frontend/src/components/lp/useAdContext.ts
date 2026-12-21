@@ -4,20 +4,21 @@
  * File:    frontend/src/components/lp/useAdContext.ts
  * Purpose: What the page knows about the visitor's ad click: the click IDs
  *          and keyword (attribution.ts), the city from Google's location ID,
- *          and whether the city gets the Gujarat offer. Read once after the
+ *          and whether the visitor gets the free demo offer. Read once after the
  *          page mounts (the HTML is static, so the first render is generic).
  * Owner:   Navanish
  */
 
 import { useEffect, useState } from "react";
 import { captureAttribution, type Attribution } from "./attribution";
-import { GUJARAT_CITIES, NO_FOUNDER_VIDEO_CITIES } from "./content";
+import { FREE_DEMO_CAMPAIGN_ID, GUJARAT_CITIES, NO_FOUNDER_VIDEO_CITIES } from "./content";
 import { cityForLocation } from "./locations";
 
 export type AdContext = {
   ready: boolean;
   attribution: Attribution;
   city: string;
+  /** Free demo: in one of the 3 cities, or from their ads with the city unknown. */
   gujarat: boolean;
   noFounderVideo: boolean;
   fromGoogle: boolean;
@@ -32,7 +33,7 @@ export function readAdContext(): AdContext {
     ready: true,
     attribution,
     city,
-    gujarat: GUJARAT_CITIES.includes(city),
+    gujarat: city ? GUJARAT_CITIES.includes(city) : attribution.utm_campaign === FREE_DEMO_CAMPAIGN_ID,
     noFounderVideo: NO_FOUNDER_VIDEO_CITIES.includes(city),
     fromGoogle: Boolean(attribution.gclid || attribution.gbraid || attribution.wbraid),
   };

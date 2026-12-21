@@ -297,8 +297,14 @@ export const LOGOS = [
   "/schools/logo-12.webp",
 ];
 
-/** Gujarat gets the free offline demo; every other city, a demo at school. */
+/** These three cities get the free offline demo; every other city, a demo at school. */
 export const GUJARAT_CITIES = ["Ahmedabad", "Surat", "Vadodara"];
+/**
+ * The Google Ads campaign whose ads say "Free demo". It shows only in those
+ * three cities, so its clicks keep the promise even when Google can't name the
+ * visitor's city. (`utm_campaign={campaignid}` in the ads' URL suffix.)
+ */
+export const FREE_DEMO_CAMPAIGN_ID = "24657069962";
 /** Hindi founder video: never shown in these cities (decision of 19 Dec 2026). */
 export const NO_FOUNDER_VIDEO_CITIES = ["Bengaluru", "Hyderabad"];
 

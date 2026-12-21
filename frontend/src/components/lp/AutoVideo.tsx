@@ -11,8 +11,8 @@
  *
  * Phones and computers block sound until the visitor touches the page (Chrome
  * and Safari rules; no website can switch that off). When that happens the
- * video starts muted (captions are burned in) with one button, "Tap for
- * sound". The first tap anywhere turns the sound on, from the start, and
+ * video starts muted (captions are burned in) with one big button, "Tap for
+ * sound"; the whole video is the button. The first tap anywhere turns the sound on, from the start, and
  * unlocks the other videos too (Safari wants every video started by a touch).
  */
 
@@ -178,9 +178,13 @@ export function AutoVideo({
         <button
           type="button"
           onClick={() => soundOn("button")}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#fff] px-4 py-2.5 text-[15px] font-extrabold text-[#0F1419] shadow-[0_6px_20px_rgba(0,0,0,0.45)] motion-safe:animate-pulse"
+          className="absolute inset-0 flex items-end p-2.5 sm:p-4"
         >
-          🔊 Tap for sound
+          {/* Below the captions (they end at about 70% of the height), so both can be read. */}
+          <span className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#fff] px-2 py-3.5 text-[17px] font-extrabold leading-none text-[#0F1419] shadow-[0_10px_30px_rgba(0,0,0,0.55)] sm:gap-3 sm:py-5 sm:text-[24px]">
+            <span aria-hidden="true" className="text-[24px] leading-none motion-safe:animate-pulse sm:text-[32px]">🔊</span>
+            Tap for sound
+          </span>
         </button>
       ) : (
         <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
