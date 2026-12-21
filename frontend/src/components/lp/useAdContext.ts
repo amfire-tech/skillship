@@ -11,7 +11,8 @@
 
 import { useEffect, useState } from "react";
 import { captureAttribution, type Attribution } from "./attribution";
-import { CITY_BY_LOCATION, GUJARAT_CITIES, NO_FOUNDER_VIDEO_CITIES } from "./content";
+import { GUJARAT_CITIES, NO_FOUNDER_VIDEO_CITIES } from "./content";
+import { cityForLocation } from "./locations";
 
 export type AdContext = {
   ready: boolean;
@@ -26,7 +27,7 @@ const EMPTY: AdContext = { ready: false, attribution: {}, city: "", gujarat: fal
 
 export function readAdContext(): AdContext {
   const attribution = captureAttribution();
-  const city = CITY_BY_LOCATION[attribution.loc ?? ""] ?? "";
+  const city = cityForLocation(attribution.loc);
   return {
     ready: true,
     attribution,

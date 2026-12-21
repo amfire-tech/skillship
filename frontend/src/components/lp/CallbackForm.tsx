@@ -106,7 +106,7 @@ export function CallbackForm({ variant, idPrefix }: { variant: Variant; idPrefix
           phoneNumber: `+91${phone}`,
           // Not asked here: the caller asks school, city and size.
           schoolName: "",
-          city: ctx.city === "New Delhi" ? "Delhi" : ctx.city,
+          city: ctx.city,
           studentRange: "not-asked",
           schoolBoard: "",
           role: fields.role,

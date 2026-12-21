@@ -136,6 +136,8 @@ jobs:
             # pulls never depend on a long-lived PAT that silently expires.
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            # Pull one image at a time: three at once froze the VPS on 2026-12-21.
+            export COMPOSE_PARALLEL_LIMIT=1
             # deploy.sh pins backend + frontend + ai-service to the SAME image
             # tag, pulls, migrates, recreates, reloads nginx and health-checks.
             # One command, no :latest drift. It exits non-zero on any failure,

@@ -3,84 +3,96 @@
 /*
  * File:    frontend/src/components/lp/Hero.tsx
  * Purpose: The first screen's moving parts: the offer for the visitor's city,
- *          the 32-second lab tour (plays at once, muted, with captions), and
- *          the two actions: "Chat on WhatsApp" and "Prefer a call back?".
+ *          the founder video (plays at once, see AutoVideo.tsx), and the two
+ *          actions: "Chat on WhatsApp" and "Prefer a call back?".
  * Owner:   Navanish
  *
  * A principal on a phone sees, in this order: what they searched (the
- * headline, server-rendered), the offer for their city, a short video that
- * proves it is real, then one obvious tap. The page HTML is static, so the
+ * headline, server-rendered), the offer for their city, the founder speaking,
+ * then one obvious tap. The page HTML is static, so the
  * city is read after mount; until then the generic offer shows.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { OFFER, VIDEOS, type Variant } from "./content";
 import { pushDataLayer } from "./attribution";
+import { AutoVideo } from "./AutoVideo";
 import { useAdContext } from "./useAdContext";
 import { WhatsAppButton, WhatsAppIcon } from "./WhatsAppButton";
 import { CallbackForm } from "./CallbackForm";
 
 export const OPEN_CALLBACK_EVENT = "skillship:open-callback";
 
-export function OfferPill({ className = "" }: { className?: string }) {
+/**
+ * The offer, as big as the headline: FREE demo in Ahmedabad, Surat and
+ * Vadodara, "Get a demo at your school" everywhere else. The city comes from
+ * the ad click. The height is fixed, so nothing jumps when the city is known.
+ */
+export function OfferBanner({ className = "" }: { className?: string }) {
   const ctx = useAdContext();
   const offer = ctx.gujarat ? OFFER.gujarat : OFFER.other;
   return (
-    <p className={`inline-flex items-center gap-2 rounded-full bg-[#F39C32] px-4 py-2 text-[15px] font-extrabold text-[#0F1419] ${className}`}>
-      <span className="h-2 w-2 rounded-full bg-[#0F1419]" aria-hidden />
-      {offer.pill}
-      {ctx.city && <span className="font-semibold">· {ctx.city === "New Delhi" ? "Delhi" : ctx.city}</span>}
-    </p>
+    <div
+      className={`flex min-h-[76px] w-full max-w-[560px] items-center gap-3 rounded-2xl bg-[#F39C32] px-4 py-2.5 text-[#0F1419] shadow-[0_12px_30px_-12px_rgba(243,156,50,0.8)] sm:min-h-[104px] sm:gap-4 sm:px-6 ${className}`}
+    >
+      {offer.big && (
+        <span className="[font-family:var(--lp-display)] text-[46px] font-black leading-none tracking-[-0.03em] sm:text-[68px]">{offer.big}</span>
+      )}
+      <p className="[font-family:var(--lp-display)] font-extrabold leading-[1.1] tracking-[-0.02em]">
+        <span className={`block ${offer.big ? "text-[20px] sm:text-[28px]" : "text-[23px] sm:text-[34px]"}`}>{offer.rest}</span>
+        {ctx.city && <span className="mt-1 block text-[14px] font-bold tracking-normal sm:text-[17px]">For schools in {ctx.city}</span>}
+      </p>
+    </div>
   );
 }
 
-export function TourVideo({ className = "" }: { className?: string }) {
+function TourVideo({ sound = false, className = "aspect-[9/16]" }: { sound?: boolean; className?: string }) {
   const ctx = useAdContext();
-  const video = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(true);
-  const tour = ctx.gujarat ? VIDEOS.tour.gujarat : VIDEOS.tour.other;
-
+  const v = ctx.gujarat ? VIDEOS.tour.gujarat : VIDEOS.tour.other;
+  if (!ctx.ready) return <Poster src={VIDEOS.tour.other.poster} className={className} />;
   return (
-    <div className={`relative aspect-[9/16] w-full overflow-hidden rounded-2xl bg-[#000] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] ${className}`}>
-      {ctx.ready ? (
-        <video
-          ref={video}
-          key={tour.src}
-          src={tour.src}
-          poster={tour.poster}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          className="h-full w-full object-cover"
-          aria-label="A 32-second tour of a Skillship lab in a school"
-          onPlaying={() => pushDataLayer({ event: "video_autoplay", video_title: "Lab tour 32s" })}
-        />
-      ) : (
-        // Same size before the city is known, so nothing jumps.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={VIDEOS.tour.other.poster} alt="" className="h-full w-full object-cover" />
-      )}
-      <button
-        type="button"
-        onClick={() => {
-          const v = video.current;
-          if (!v) return;
-          v.muted = !v.muted;
-          setMuted(v.muted);
-          if (!v.muted) {
-            v.currentTime = 0;
-            void v.play();
-            pushDataLayer({ event: "video_play", video_title: "Lab tour 32s (sound on)" });
-          }
-        }}
-        className="absolute bottom-3 right-3 rounded-full bg-[#0F1419]/85 px-3 py-1.5 text-[13px] font-bold text-[#fff]"
-      >
-        {muted ? "🔊 Tap for sound" : "🔇 Mute"}
-      </button>
+    <AutoVideo key={v.src} src={v.src} poster={v.poster} title="Lab tour 32s" label="A 32-second tour of a Skillship lab in a school" sound={sound} className={className} />
+  );
+}
+
+/** Same size before the city is known, so nothing jumps. */
+function Poster({ src, className }: { src: string; className: string }) {
+  return (
+    <div className={`w-full overflow-hidden rounded-2xl bg-[#000] ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className="h-full w-full object-cover" />
     </div>
   );
+}
+
+/**
+ * First video on the page: the founder, with sound when the browser allows it.
+ * In Bengaluru and Hyderabad (the video is in Hindi), and if the file can't
+ * be loaded, the lab tour takes its place.
+ */
+export function HeroVideo() {
+  const ctx = useAdContext();
+  const [missing, setMissing] = useState(false);
+  if (!ctx.ready) return <Poster src={VIDEOS.founder.other.poster} className="aspect-[4/5]" />;
+  if (missing) return <TourVideo sound className="aspect-[4/5]" />;
+  const founder = !ctx.noFounderVideo;
+  const v = !founder ? VIDEOS.tourTop : ctx.gujarat ? VIDEOS.founder.gujarat : VIDEOS.founder.other;
+  return (
+    <AutoVideo
+      src={v.src}
+      poster={v.poster}
+      title={founder ? "Founder 49s" : "Lab tour 32s (top)"}
+      label={founder ? "Skillship's founder explains the lab for your school, in Hindi, 49 seconds" : "A 32-second tour of a Skillship lab in a school"}
+      sound
+      className="aspect-[4/5]"
+      onMissing={() => setMissing(true)}
+    />
+  );
+}
+
+/** Second video, further down: the lab tour, muted until tapped. */
+export function LabTourVideo() {
+  return <TourVideo />;
 }
 
 const WA_BUTTON =
@@ -95,7 +107,10 @@ export function HeroActions({ variant, position, dark = true }: { variant: Varia
     if (position !== "hero") return;
     const params = new URLSearchParams(window.location.search);
     // The "Prefer a call back?" sitelink (?cb=1): open the short form.
-    if (params.get("cb") === "1") setOpen(true);
+    if (params.get("cb") === "1") {
+      setOpen(true);
+      window.setTimeout(() => document.getElementById(`${position}-callback`)?.scrollIntoView({ block: "start" }), 300);
+    }
     // The "Chat on WhatsApp" sitelink (?wa=1): light up the WhatsApp button.
     if (params.get("wa") === "1") {
       setGlow(true);
@@ -143,7 +158,7 @@ export function HeroActions({ variant, position, dark = true }: { variant: Varia
   );
 }
 
-/** Children hidden in Bengaluru and Hyderabad (the founder video is in Hindi). */
+/** Hidden in Bengaluru and Hyderabad, where the lab tour is already on top. */
 export function HideInSouth({ children }: { children: React.ReactNode }) {
   const ctx = useAdContext();
   if (ctx.noFounderVideo) return null;
