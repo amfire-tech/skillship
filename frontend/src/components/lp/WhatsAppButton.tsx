@@ -108,7 +108,7 @@ export function WhatsAppButton({
     const ctx = readAdContext();
     const r = `${ctx.fromGoogle ? "G" : "D"}-${visitorCode()}`;
     setRef(r);
-    setHref(whatsappHref(whatsappMessage({ gujarat: ctx.gujarat, city: ctx.city, ref: r, variant })));
+    setHref(whatsappHref(whatsappMessage({ gujarat: ctx.gujarat, ref: r, variant })));
   }, [variant]);
 
   return (
