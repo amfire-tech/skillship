@@ -237,3 +237,8 @@ VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@skillship.in")
 # LEADS_SHEET_SA_JSON is the service account key file, base64-encoded.
 LEADS_SHEET_ID = os.environ.get("LEADS_SHEET_ID", "")
 LEADS_SHEET_SA_JSON = os.environ.get("LEADS_SHEET_SA_JSON", "")
+
+# ── Incoming WhatsApp chats ───────────────────────────────────────────────────
+# The secret key set in Interakt → Developer Settings → Webhook. Empty = off.
+# See apps/leads/chat_webhook.py.
+WHATSAPP_CHATS_SECRET = os.environ.get("WHATSAPP_CHATS_SECRET", "")
