@@ -29,7 +29,7 @@ export const CONTACT = {
   // on this page only; the rest of skillship.in keeps 93684 08577).
   phoneDisplay: "+91 93156 12176",
   whatsappNumber: "919315612176",
-  whatsappMessage: "Hi Skillship, I'm the principal/owner of ____ (school name), ____ (city). I'd like a demo of your lab for our school.",
+  whatsappMessage: "Hi Skillship, I'd like a demo of your lab for our school.",
   email: "info@skillship.in",
   address: "41/143 E-5, Near Shilpgram, Tajmahal Road, Agra, Uttar Pradesh 282006",
   legalName: "Skillship Edutech",
@@ -329,14 +329,14 @@ export const OFFER: Record<"gujarat" | "other", Offer> = {
 export const CBSE_LINE = "Skillship's lab meets CBSE's Composite Skill Lab requirements, and goes beyond them.";
 
 /**
- * The typed WhatsApp message. Blanks the visitor fills in or sends as is;
- * the city is filled in when the ad told us. The ref at the end is only a
+ * The typed WhatsApp message. Nothing to fill in: the visitor only taps Send,
+ * and the team asks for the school and city in the chat. The ref at the end is only a
  * backup: every tap is also logged with its click ID and time.
  */
-export function whatsappMessage(o: { gujarat: boolean; city?: string; ref?: string; variant?: Variant }) {
+export function whatsappMessage(o: { gujarat: boolean; ref?: string; variant?: Variant }) {
   const offer = o.gujarat ? OFFER.gujarat : OFFER.other;
-  const cost = o.variant === "cost" ? "Please tell me the cost of a lab for our school. " : "";
-  const text = `Hi Skillship, I'm the principal/owner of ____ (school name), ${o.city || "____ (city)"}. ${cost}${offer.ask}`;
+  const cost = o.variant === "cost" ? "please tell me the cost of a lab for our school. " : "";
+  const text = `Hi Skillship, ${cost}${offer.ask}`;
   return o.ref ? `${text}\n\nRef ${o.ref}` : text;
 }
 
