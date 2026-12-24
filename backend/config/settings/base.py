@@ -241,3 +241,8 @@ LEADS_SHEET_SA_JSON = os.environ.get("LEADS_SHEET_SA_JSON", "")
 # Each new demo request is also copied to Skillship's lead list on Siyper
 # (apps/leads/siyper.py). Empty = off.
 SIYPER_LEAD_SECRET = os.environ.get("SIYPER_LEAD_SECRET", "")
+
+# ── Incoming WhatsApp chats ───────────────────────────────────────────────────
+# The secret key set in Interakt → Developer Settings → Webhook. Empty = off.
+# See apps/leads/chat_webhook.py.
+WHATSAPP_CHATS_SECRET = os.environ.get("WHATSAPP_CHATS_SECRET", "")
