@@ -194,7 +194,7 @@ def sheet_row(lead: DemoRequest) -> list[str]:
         lead.email_address,
         str(lead.id),
         "New",
-        "",
+        lead.triage_notes if lead.channel == DemoRequest.Channel.WHATSAPP else "",
     ]
 
 
@@ -333,3 +333,22 @@ def push_tap_to_sheet(tap: WhatsAppTap) -> None:
     except Exception as exc:  # noqa: BLE001 — best-effort copy, the CRM row is the record
         _tab_ready["value"] = False
         logger.warning("Sheet push failed for WhatsApp tap %s: %s", tap.id, exc)
+
+
+def mark_tap_matched(tap: WhatsAppTap) -> None:
+    """Fill "Chat from (phone)" and "Matched?" on the tap's row. Never raises."""
+    if not is_configured():
+        return
+    try:
+        ids = _call("GET", f"/values/{_quoted(TAP_TAB)}!M2:M").get("values", [])
+        row = next((n for n, cell in enumerate(ids, start=2) if cell and cell[0] == str(tap.id)), None)
+        if row is None:
+            return
+        _call(
+            "PUT",
+            f"/values/{_quoted(TAP_TAB)}!N{row}:O{row}",
+            params={"valueInputOption": "RAW"},
+            json={"values": [[tap.chat_phone, "Yes, automatic"]]},
+        )
+    except Exception as exc:  # noqa: BLE001 — best-effort copy, the CRM row is the record
+        logger.warning("Sheet match failed for WhatsApp tap %s: %s", tap.id, exc)
