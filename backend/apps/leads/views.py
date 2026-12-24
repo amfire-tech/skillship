@@ -49,6 +49,7 @@ from .serializers import (
     WhatsAppTapToLeadSerializer,
 )
 from .sheet import push_tap_to_sheet, push_to_sheet
+from .siyper import push_to_siyper
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,7 @@ class DemoRequestViewSet(ModelViewSet):
         threading.Thread(target=_notify_owner, args=(lead,), daemon=True).start()
         # Copy it into the "Skillship Leads" Google Sheet (permanent record).
         threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+        threading.Thread(target=push_to_siyper, args=(lead,), daemon=True).start()
         # Echo back the read shape (with id + created_at) so the frontend can
         # confirm receipt without an extra round-trip.
         return Response(
@@ -217,6 +219,7 @@ class WhatsAppTapViewSet(ModelViewSet):
             tap.chat_phone = v["phoneNumber"]
             tap.save(update_fields=["demo_request", "status", "chat_phone", "updated_at"])
         threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+        threading.Thread(target=push_to_siyper, args=(lead,), daemon=True).start()
         return Response(DemoRequestReadSerializer(lead).data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"], url_path="add-chat")
@@ -239,4 +242,5 @@ class WhatsAppTapViewSet(ModelViewSet):
             utm_content="whatsapp-ad-button" if v["source"] == "google-ad-button" else "",
         )
         threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+        threading.Thread(target=push_to_siyper, args=(lead,), daemon=True).start()
         return Response(DemoRequestReadSerializer(lead).data, status=status.HTTP_201_CREATED)
