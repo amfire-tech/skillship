@@ -285,3 +285,16 @@ class WhatsAppTapToLeadSerializer(serializers.Serializer):
         choices=DemoRequest.Role.choices, required=False, allow_blank=True, default=""
     )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class WhatsAppChatToLeadSerializer(WhatsAppTapToLeadSerializer):
+    """A chat with no page tap, e.g. from the WhatsApp button inside a Google ad."""
+
+    # What the lead's UTM source and medium become.
+    SOURCES = {
+        "google-ad-button": ("google", "cpc"),
+        "meta-ad": ("meta", "paid"),
+        "other": ("", ""),
+    }
+
+    source = serializers.ChoiceField(choices=list(SOURCES))

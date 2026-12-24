@@ -157,7 +157,8 @@ _CHANNEL_LABEL = {
 
 
 def _source(lead: DemoRequest) -> str:
-    if lead.gclid or lead.gbraid or lead.wbraid:
+    # A chat from the WhatsApp button inside a Google ad has no click ID.
+    if lead.gclid or lead.gbraid or lead.wbraid or (lead.utm_source, lead.utm_medium) == ("google", "cpc"):
         base = "Google Ads"
     elif lead.utm_source:
         base = f"{lead.utm_source} / {lead.utm_medium or '-'}"

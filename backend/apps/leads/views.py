@@ -43,6 +43,7 @@ from .models import DemoRequest, WhatsAppTap
 from .serializers import (
     DemoRequestCreateSerializer,
     DemoRequestReadSerializer,
+    WhatsAppChatToLeadSerializer,
     WhatsAppTapCreateSerializer,
     WhatsAppTapReadSerializer,
     WhatsAppTapToLeadSerializer,
@@ -150,6 +151,9 @@ class WhatsAppTapViewSet(ModelViewSet):
         POST    /{id}/to-lead/    MAIN_ADMIN. The matched chat becomes a
                                   DemoRequest (channel "whatsapp") with this
                                   tap's click ID and keyword.
+        POST    /add-chat/        MAIN_ADMIN. A chat that never touched the
+                                  page (the WhatsApp button inside a Google
+                                  ad, "Ref G-AD") becomes a DemoRequest.
     """
 
     queryset = WhatsAppTap.objects.all().order_by("-created_at")
@@ -161,6 +165,8 @@ class WhatsAppTapViewSet(ModelViewSet):
             return WhatsAppTapCreateSerializer
         if self.action == "to_lead":
             return WhatsAppTapToLeadSerializer
+        if self.action == "add_chat":
+            return WhatsAppChatToLeadSerializer
         return WhatsAppTapReadSerializer
 
     def get_permissions(self):
@@ -210,5 +216,27 @@ class WhatsAppTapViewSet(ModelViewSet):
             tap.status = WhatsAppTap.Status.LEAD
             tap.chat_phone = v["phoneNumber"]
             tap.save(update_fields=["demo_request", "status", "chat_phone", "updated_at"])
+        threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+        return Response(DemoRequestReadSerializer(lead).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["post"], url_path="add-chat")
+    def add_chat(self, request):
+        data = self.get_serializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        utm_source, utm_medium = WhatsAppChatToLeadSerializer.SOURCES[v["source"]]
+        lead = DemoRequest.objects.create(
+            channel=DemoRequest.Channel.WHATSAPP,
+            principal_name=v["principalName"],
+            phone_number=v["phoneNumber"],
+            school_name=v["schoolName"],
+            city=v["city"],
+            role=v["role"],
+            student_range=DemoRequest.StudentRange.NOT_ASKED,
+            triage_notes=v["notes"],
+            utm_source=utm_source,
+            utm_medium=utm_medium,
+            utm_content="whatsapp-ad-button" if v["source"] == "google-ad-button" else "",
+        )
         threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
         return Response(DemoRequestReadSerializer(lead).data, status=status.HTTP_201_CREATED)

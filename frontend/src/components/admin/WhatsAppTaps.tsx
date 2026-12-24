@@ -8,6 +8,8 @@
  *          the tap a minute or two before it and press "Make lead": the chat
  *          becomes a Demo Request (channel WhatsApp) with the tap's click ID,
  *          so Google leads are counted in the CRM and the Sheet.
+ *          Chats with no tap (the WhatsApp button inside a Google ad ends its
+ *          message in "Ref G-AD") are added with "Add WhatsApp chat".
  *          Data from /whatsapp-taps/ (apps/leads on the backend).
  * Owner:   Navanish
  */
@@ -56,12 +58,22 @@ const ROLES = [
   { value: "other", label: "Other" },
 ];
 
+const CHAT_SOURCES = [
+  { value: "google-ad-button", label: "Google ad (message ends in Ref G-AD)" },
+  { value: "meta-ad", label: "Meta ad (Facebook / Instagram)" },
+  { value: "other", label: "Other" },
+];
+
+const EMPTY_FORM = { principalName: "", phoneNumber: "", schoolName: "", city: "", role: "principal", notes: "" };
+
 export function WhatsAppTaps({ onLeadMade }: { onLeadMade: () => void }) {
   const toast = useToast();
   const [taps, setTaps] = useState<WhatsAppTap[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<WhatsAppTap | null>(null);
-  const [form, setForm] = useState({ principalName: "", phoneNumber: "", schoolName: "", city: "", role: "principal", notes: "" });
+  const [adding, setAdding] = useState(false); // a chat with no tap
+  const [source, setSource] = useState(CHAT_SOURCES[0].value);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -114,20 +126,32 @@ export function WhatsAppTaps({ onLeadMade }: { onLeadMade: () => void }) {
 
   function open(tap: WhatsAppTap) {
     setActive(tap);
-    setForm({ principalName: "", phoneNumber: "", schoolName: "", city: tap.city === "New Delhi" ? "Delhi" : tap.city, role: "principal", notes: "" });
+    setForm({ ...EMPTY_FORM, city: tap.city === "New Delhi" ? "Delhi" : tap.city });
+  }
+
+  function openAdd() {
+    setAdding(true);
+    setSource(CHAT_SOURCES[0].value);
+    setForm(EMPTY_FORM);
+  }
+
+  function close() {
+    setActive(null);
+    setAdding(false);
   }
 
   async function makeLead() {
-    if (!active) return;
+    if (!active && !adding) return;
     if (form.principalName.trim().length < 2 || form.phoneNumber.replace(/\D/g, "").length < 10) {
       toast("Add the name and the WhatsApp number", "error");
       return;
     }
     setSaving(true);
     try {
-      await call(`${active.id}/to-lead/`, "POST", form);
+      if (active) await call(`${active.id}/to-lead/`, "POST", form);
+      else await call("add-chat/", "POST", { ...form, source });
       toast("Lead made. It is now in Demo Requests and the Sheet.", "success");
-      setActive(null);
+      close();
       load();
       onLeadMade();
     } catch {
@@ -149,7 +173,10 @@ export function WhatsAppTaps({ onLeadMade }: { onLeadMade: () => void }) {
             A chat came in? Find the tap a minute or two before it, then press Make lead. {waiting} waiting.
           </p>
         </div>
-        <button onClick={load} className="text-xs font-semibold text-primary underline">Refresh</button>
+        <div className="flex items-center gap-4">
+          <button onClick={load} className="text-xs font-semibold text-primary underline">Refresh</button>
+          <button onClick={openAdd} className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white">Add WhatsApp chat</button>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
@@ -207,14 +234,21 @@ export function WhatsAppTaps({ onLeadMade }: { onLeadMade: () => void }) {
         </table>
       </div>
 
-      {active && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setActive(null)}>
+      {(active || adding) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={close}>
           <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold">Make a lead from this chat</h3>
+            <h3 className="text-lg font-bold">{active ? "Make a lead from this chat" : "Add a WhatsApp chat"}</h3>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-              Tap at {when(active.created_at)} · {active.utm_term || "no keyword"} · {active.city || "city unknown"}
+              {active
+                ? `Tap at ${when(active.created_at)} · ${active.utm_term || "no keyword"} · ${active.city || "city unknown"}`
+                : "For chats that have no tap in the list. Saved in Demo Requests and the Sheet."}
             </p>
             <div className="mt-4 grid gap-3">
+              {!active && (
+                <select className={input} aria-label="Where the chat came from" value={source} onChange={(e) => setSource(e.target.value)}>
+                  {CHAT_SOURCES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              )}
               <input className={input} placeholder="Name (from the chat)" value={form.principalName} onChange={(e) => setForm({ ...form, principalName: e.target.value })} />
               <input className={input} placeholder="WhatsApp number, e.g. +91 98765 43210" value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} />
               <select className={input} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
@@ -225,7 +259,7 @@ export function WhatsAppTaps({ onLeadMade }: { onLeadMade: () => void }) {
               <textarea className={`${input} h-20 py-2`} placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
             <div className="mt-5 flex gap-3">
-              <button onClick={() => setActive(null)} className="h-10 flex-1 rounded-full border border-[var(--border)] text-sm font-semibold">Cancel</button>
+              <button onClick={close} className="h-10 flex-1 rounded-full border border-[var(--border)] text-sm font-semibold">Cancel</button>
               <button onClick={makeLead} disabled={saving} className="h-10 flex-1 rounded-full bg-gradient-to-r from-primary to-accent text-sm font-semibold text-white disabled:opacity-70">
                 {saving ? "Saving…" : "Make lead"}
               </button>
