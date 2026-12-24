@@ -11,6 +11,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.leads.models import DemoRequest, WhatsAppTap
+from apps.leads.sheet import _source
 
 URL = "/api/v1/whatsapp-taps/"
 
@@ -124,4 +125,30 @@ class TestAdminTriage:
             f"{URL}{tap.id}/to-lead/", {"principalName": "x", "phoneNumber": "1"}, format="json"
         )
         assert response.status_code == 401
+        assert DemoRequest.objects.count() == 0
+
+
+@pytest.mark.django_db
+class TestAddChat:
+    CHAT = {"source": "google-ad-button", "principalName": "Test Lead", "phoneNumber": "+919000000001"}
+
+    def test_main_admin_adds_a_chat_from_the_ad_button(self, api_client, main_admin, password, login):
+        login(api_client, main_admin, password)
+        response = api_client.post(f"{URL}add-chat/", {**self.CHAT, "city": "Pune"}, format="json")
+        assert response.status_code == 201, response.content
+        lead = DemoRequest.objects.get()
+        assert lead.channel == "whatsapp"
+        assert lead.city == "Pune"
+        assert _source(lead) == "Google Ads · WhatsApp"
+        assert WhatsAppTap.objects.count() == 0
+
+    def test_source_is_required(self, api_client, main_admin, password, login):
+        login(api_client, main_admin, password)
+        body = {k: v for k, v in self.CHAT.items() if k != "source"}
+        assert api_client.post(f"{URL}add-chat/", body, format="json").status_code == 400
+
+    def test_anonymous_and_principal_cannot_add(self, api_client, principal_a, password, login):
+        assert api_client.post(f"{URL}add-chat/", self.CHAT, format="json").status_code == 401
+        login(api_client, principal_a, password)
+        assert api_client.post(f"{URL}add-chat/", self.CHAT, format="json").status_code == 403
         assert DemoRequest.objects.count() == 0

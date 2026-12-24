@@ -36,6 +36,7 @@ interface DemoRequest {
   gbraid?: string;
   wbraid?: string;
   utm_source?: string;
+  utm_medium?: string;
   utm_term?: string;
 }
 
@@ -43,7 +44,7 @@ const channelLabel: Record<string, string> = { form: "Form", callback: "Call-bac
 
 /** "Google Ads · WhatsApp · robotics lab for school", so ad leads stand out. */
 function sourceLabel(lead: DemoRequest): string {
-  const google = Boolean(lead.gclid || lead.gbraid || lead.wbraid);
+  const google = Boolean(lead.gclid || lead.gbraid || lead.wbraid) || (lead.utm_source === "google" && lead.utm_medium === "cpc");
   const base = google ? "Google Ads" : lead.utm_source ? lead.utm_source : "Website";
   const parts = [base, channelLabel[lead.channel ?? "form"]];
   if (google && lead.utm_term) parts.push(lead.utm_term);
