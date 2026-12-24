@@ -50,6 +50,7 @@ from rest_framework.views import APIView
 
 from .models import DemoRequest, WhatsAppTap
 from .sheet import mark_tap_matched, push_to_sheet
+from .siyper import push_to_siyper
 
 logger = logging.getLogger(__name__)
 
@@ -194,12 +195,13 @@ def save_chat(chat: dict, source: str) -> DemoRequest | None:
             tap.chat_phone = lead.phone_number
             tap.save(update_fields=["demo_request", "status", "chat_phone", "updated_at"])
 
-    def copy_to_sheet() -> None:
+    def copy_out() -> None:
         push_to_sheet(lead)
         if tap:
             mark_tap_matched(tap)
+        push_to_siyper(lead)
 
-    transaction.on_commit(lambda: threading.Thread(target=copy_to_sheet, daemon=True).start())
+    transaction.on_commit(lambda: threading.Thread(target=copy_out, daemon=True).start())
     return lead
 
 
