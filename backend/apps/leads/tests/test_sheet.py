@@ -209,6 +209,7 @@ def test_tap_row_matches_headers():
     assert row[2] == "robotics lab for school"
     assert row[11] == "g-1"
     assert row[12] == str(tap.id)
+    assert row[sheet.TAP_HEADERS.index("Matched?")] == "Tapped only, no form"
 
 
 def test_push_tap_is_silent_when_not_configured(settings):

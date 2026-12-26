@@ -197,9 +197,9 @@ def save_chat(chat: dict, source: str) -> DemoRequest | None:
 
     def copy_out() -> None:
         push_to_sheet(lead)
+        push_to_siyper(lead)
         if tap:
             mark_tap_matched(tap)
-        push_to_siyper(lead)
 
     transaction.on_commit(lambda: threading.Thread(target=copy_out, daemon=True).start())
     return lead

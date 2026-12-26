@@ -184,6 +184,31 @@ class TestSheetMatch:
         assert path.endswith("!N4:O4")
         assert call.call_args.kwargs["json"] == {"values": [["+919000000001", "Yes, automatic"]]}
 
+    def test_waits_for_a_tap_row_that_is_not_there_yet(self, settings):
+        settings.LEADS_SHEET_ID = "s"
+        settings.LEADS_SHEET_SA_JSON = "{}"
+        tap = WhatsAppTap(chat_phone="+919000000001")
+        answers = [{"values": [["x"]]}, {"values": [["x"], [str(tap.id)]]}, {}]
+        with (
+            mock.patch.object(sheet.time, "sleep") as sleep,
+            mock.patch.object(sheet, "_call", side_effect=answers) as call,
+        ):
+            sheet.mark_tap_matched(tap)
+        assert [c.args[0] for c in sleep.call_args_list] == [0, 3]
+        assert call.call_args.args[0] == "PUT"
+        assert call.call_args.args[1].endswith("!N3:O3")
+
+    def test_gives_up_when_the_tap_row_never_comes(self, settings):
+        settings.LEADS_SHEET_ID = "s"
+        settings.LEADS_SHEET_SA_JSON = "{}"
+        with (
+            mock.patch.object(sheet.time, "sleep"),
+            mock.patch.object(sheet, "_call", return_value={"values": [["x"]]}) as call,
+        ):
+            sheet.mark_tap_matched(WhatsAppTap())
+        assert all(c.args[0] == "GET" for c in call.call_args_list)
+        assert call.call_count == len(sheet.MATCH_WAITS)
+
     def test_first_message_goes_in_the_notes_column(self):
         lead = DemoRequest(channel="whatsapp", triage_notes="First message: Hi", student_range="not-asked")
         assert sheet.sheet_row(lead)[sheet.HEADERS.index("Notes")] == "First message: Hi"
