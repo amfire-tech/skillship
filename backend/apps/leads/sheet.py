@@ -264,6 +264,8 @@ TAP_HEADERS = [
     "Notes",
 ]
 TAP_LAST_COLUMN = "P"
+# "Matched?" for a new tap. mark_tap_matched replaces it once we have a number.
+TAPPED_ONLY = "Tapped only, no form"
 _tab_ready = {"value": False}
 
 
@@ -290,7 +292,7 @@ def tap_row(tap: WhatsAppTap) -> list[str]:
         tap.gclid or tap.gbraid or tap.wbraid,
         str(tap.id),
         "",
-        "",
+        TAPPED_ONLY,
         "",
     ]
 
