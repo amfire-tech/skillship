@@ -16,15 +16,16 @@ beforeEach(() => {
 });
 
 test("message carries the name, school and ref", () => {
-  expect(whatsappMessage({ gujarat: false, variant: "lab", ref: "G-4K7Q", details })).toBe(
-    "Hi Skillship, I'm Test Lead from Test School.\n\nI'd like a demo of your robotics and AI lab at our school. Which day can you come?\n\nRef G-4K7Q"
+  expect(whatsappMessage({ variant: "lab", ref: "G-4K7Q", details })).toBe(
+    "Hi Skillship, I'm Test Lead from Test School.\n\nWe want to set up a robotics and AI lab in our school. Please suggest the right plan for us. When can we meet or talk?\n\nRef G-4K7Q"
   );
 });
 
-test('"free" only for the three Gujarat cities', () => {
+test("message asks for a meeting, never a demo", () => {
   for (const variant of ["lab", "skill-lab", "cost"] as const) {
-    expect(whatsappMessage({ gujarat: false, variant, details })).not.toMatch(/free/i);
-    expect(whatsappMessage({ gujarat: true, variant, details })).toMatch(/free offline demo/);
+    const text = whatsappMessage({ variant, details });
+    expect(text).toMatch(/When can we meet or talk\?/);
+    expect(text).not.toMatch(/demo|free/i);
   }
 });
 

@@ -328,25 +328,22 @@ export const CBSE_LINE = "Skillship's lab meets CBSE's Composite Skill Lab requi
 /** The three details asked before WhatsApp opens (WhatsAppForm.tsx). */
 export type Details = { name: string; phone: string; school: string };
 
-const LAB_NAME: Record<Variant, string> = {
-  "skill-lab": "Composite Skill Lab",
-  lab: "robotics and AI lab",
-  cost: "lab",
+const WANT: Record<Variant, string> = {
+  "skill-lab": "We want to set up a Composite Skill Lab in our school. Please suggest the right plan for us.",
+  lab: "We want to set up a robotics and AI lab in our school. Please suggest the right plan for us.",
+  cost: "We want to set up a lab in our school. Please share the right plan and its cost for us.",
 };
 
 /**
  * The typed WhatsApp message, with the visitor's name and school already in
- * it, so they only tap Send. It ends with a question, which makes the team's
- * first reply easy. The ref ties the chat to the lead and its ad click.
+ * it, so they only tap Send. It asks for a meeting on the plan and never
+ * mentions a demo: the team closes in the meeting, and offers a demo only to
+ * a school that is still unsure (Navanish, 26 Dec 2026). The ref ties the
+ * chat to the lead and its ad click.
  */
-export function whatsappMessage(o: { gujarat: boolean; variant: Variant; ref?: string; details?: Details | null }) {
-  const lab = LAB_NAME[o.variant];
+export function whatsappMessage(o: { variant: Variant; ref?: string; details?: Details | null }) {
   const hello = o.details ? `Hi Skillship, I'm ${o.details.name} from ${o.details.school}.` : "Hi Skillship,";
-  const demo = o.gujarat
-    ? `I'd like the free offline demo of your ${lab} at our school.`
-    : `I'd like a demo of your ${lab} at our school.`;
-  const ask = o.variant === "cost" ? `Please share the cost of a lab for our school. ${demo}` : demo;
-  const text = `${hello}\n\n${ask} Which day can you come?`;
+  const text = `${hello}\n\n${WANT[o.variant]} When can we meet or talk?`;
   return o.ref ? `${text}\n\nRef ${o.ref}` : text;
 }
 
