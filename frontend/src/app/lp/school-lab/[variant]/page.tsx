@@ -167,7 +167,7 @@ function CostSection({ variant }: { variant: Variant }) {
             </li>
           ))}
         </ul>
-        <NextStep text="Send us your number of students. We reply within 1 hour (7 am to 10 pm)." variant={variant} />
+        <NextStep text="Send us your number of students, any time, day or night." variant={variant} />
       </div>
     </section>
   );
@@ -648,7 +648,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 <OfferBanner variant={variant} position="offer_final" />
               </div>
               <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed">
-                Message us on WhatsApp, or ask for a call back. We reply {CONTACT.callbackPromise} and fix a time that suits you.
+                Message us on WhatsApp any time, day or night, or ask for a call back. We fix a time that suits you.
               </p>
             </div>
             <div className="w-full max-w-md">

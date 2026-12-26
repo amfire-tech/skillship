@@ -166,7 +166,7 @@ export function CallbackForm({ variant, idPrefix }: { variant: Variant; idPrefix
           Thank you, {done.name.split(" ")[0]}. We&apos;ll call you.
         </h3>
         <p className="mt-2 text-[16px] leading-relaxed">
-          We&apos;ll call <b>+91 {done.phone}</b> {CONTACT.callbackPromise} to fix a day and time for your demo.
+          We&apos;ll call you soon on <b>+91 {done.phone}</b>.
         </p>
       </div>
     );
@@ -177,7 +177,7 @@ export function CallbackForm({ variant, idPrefix }: { variant: Variant; idPrefix
       <h3 id={id("title")} className="[font-family:var(--lp-display)] text-[20px] font-extrabold leading-tight">
         We&apos;ll call you back
       </h3>
-      <p className="mt-1 text-[15px] text-[#4A5560]">Three quick details. We call {CONTACT.callbackPromise}.</p>
+      <p className="mt-1 text-[15px] text-[#4A5560]">Three quick details, any time, and we call you.</p>
 
       <fieldset className="mt-4">
         <legend className="mb-2 text-[15px] font-semibold">I am the</legend>
