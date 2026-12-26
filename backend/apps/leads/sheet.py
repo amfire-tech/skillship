@@ -335,14 +335,28 @@ def push_tap_to_sheet(tap: WhatsAppTap) -> None:
         logger.warning("Sheet push failed for WhatsApp tap %s: %s", tap.id, exc)
 
 
+# The tap's own row is added in the background, so a form filled in quickly can
+# get here first. Look again after these waits (seconds) before giving up.
+MATCH_WAITS = (0, 3, 7, 15)
+
+
 def mark_tap_matched(tap: WhatsAppTap) -> None:
-    """Fill "Chat from (phone)" and "Matched?" on the tap's row. Never raises."""
+    """Fill "Chat from (phone)" and "Matched?" on the tap's row. Never raises.
+
+    Call it from a background thread: it can wait up to 25 seconds.
+    """
     if not is_configured():
         return
     try:
-        ids = _call("GET", f"/values/{_quoted(TAP_TAB)}!M2:M").get("values", [])
-        row = next((n for n, cell in enumerate(ids, start=2) if cell and cell[0] == str(tap.id)), None)
+        row = None
+        for wait in MATCH_WAITS:
+            time.sleep(wait)
+            ids = _call("GET", f"/values/{_quoted(TAP_TAB)}!M2:M").get("values", [])
+            row = next((n for n, cell in enumerate(ids, start=2) if cell and cell[0] == str(tap.id)), None)
+            if row is not None:
+                break
         if row is None:
+            logger.warning("No sheet row found for WhatsApp tap %s", tap.id)
             return
         _call(
             "PUT",
