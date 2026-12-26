@@ -146,12 +146,12 @@ function waLink(message: string) {
 
 /** The link in the static HTML, before the page knows who is visiting. */
 export function plainHref(variant: Variant) {
-  return waLink(whatsappMessage({ gujarat: false, variant }));
+  return waLink(whatsappMessage({ variant }));
 }
 
 export function chatHref(variant: Variant, details?: Details | null) {
   const ctx = readAdContext();
-  return waLink(whatsappMessage({ gujarat: ctx.gujarat, variant, ref: visitRef(ctx), details }));
+  return waLink(whatsappMessage({ variant, ref: visitRef(ctx), details }));
 }
 
 export function trackChatOpen(button: string) {

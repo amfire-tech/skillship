@@ -15,11 +15,12 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { Details, Variant } from "./content";
+import { CONTACT, type Details, type Variant } from "./content";
 import { WhatsAppIcon } from "./WhatsAppButton";
 import { chatHref, cleanPhone, onOpenForm, resendUnsent, saveLead, trackChatOpen } from "./whatsapp";
 
-const FIELDS = ["name", "phone", "school"] as const;
+// The number last: it is the most private, and easier to give after two easy ones.
+const FIELDS = ["name", "school", "phone"] as const;
 type Field = (typeof FIELDS)[number];
 const EMPTY: Details = { name: "", phone: "", school: "" };
 const CALLBACK_DONE_KEY = "skillship_lead_done"; // CallbackForm.tsx
@@ -150,9 +151,9 @@ export function WhatsAppForm({ variant }: { variant: Variant }) {
         ) : (
           <form onSubmit={submit} noValidate>
             <h2 id="wa-title" className="pr-10 [font-family:var(--lp-display)] text-[21px] font-extrabold leading-tight">
-              Who are we talking to?
+              Get the right plan for your school
             </h2>
-            <p className="mt-1 text-[14px] text-[#4A5560]">We type the message. You just tap Send.</p>
+            <p className="mt-1 text-[14px] text-[#4A5560]">We reply {CONTACT.callbackPromise}.</p>
 
             {FIELDS.map((field) => (
               <div key={field} className="mt-3">
@@ -172,7 +173,7 @@ export function WhatsAppForm({ variant }: { variant: Variant }) {
                     inputMode={field === "phone" ? "numeric" : undefined}
                     autoComplete={field === "phone" ? "tel-national" : field === "name" ? "name" : "organization"}
                     autoCapitalize={field === "phone" ? undefined : "words"}
-                    enterKeyHint={field === "school" ? "go" : "next"}
+                    enterKeyHint={field === FIELDS[FIELDS.length - 1] ? "go" : "next"}
                     maxLength={field === "phone" ? 16 : 200}
                     placeholder={LABEL[field]}
                     value={fields[field]}
@@ -210,7 +211,7 @@ export function WhatsAppForm({ variant }: { variant: Variant }) {
               WhatsApp us
             </button>
             <p className="mt-2 text-center text-[13px] text-[#4A5560]">
-              No spam.{" "}
+              100+ schools work with Skillship. No spam.{" "}
               <a href="/privacy" target="_blank" rel="noopener" className="underline">
                 Privacy
               </a>
