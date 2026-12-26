@@ -32,7 +32,8 @@ export const CONTACT = {
   email: "info@skillship.in",
   address: "41/143 E-5, Near Shilpgram, Tajmahal Road, Agra, Uttar Pradesh 282006",
   legalName: "Skillship Edutech",
-  callbackPromise: "within 1 hour (7 am to 10 pm)",
+  // No hours anywhere on the page: people message at night too (Navanish, 26 Dec 2026).
+  anyTime: "Message us any time, day or night.",
 };
 
 /**
@@ -228,7 +229,7 @@ export const PROMISES = [
 ];
 
 export const STEPS = [
-  { title: "Message us", body: `Tell us about your school. We reach you ${CONTACT.callbackPromise}.` },
+  { title: "Message us", body: `Tell us about your school. ${CONTACT.anyTime}` },
   { title: "See it working", body: "The lab, the software and how a class runs." },
   { title: "Get your plan", body: "Made for your rooms, timetable and classes." },
   { title: "Classes start", body: "We set up the lab, place the teacher and begin." },

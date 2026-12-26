@@ -153,7 +153,7 @@ export function WhatsAppForm({ variant }: { variant: Variant }) {
             <h2 id="wa-title" className="pr-10 [font-family:var(--lp-display)] text-[21px] font-extrabold leading-tight">
               Get the right plan for your school
             </h2>
-            <p className="mt-1 text-[14px] text-[#4A5560]">We reply {CONTACT.callbackPromise}.</p>
+            <p className="mt-1 text-[14px] text-[#4A5560]">{CONTACT.anyTime}</p>
 
             {FIELDS.map((field) => (
               <div key={field} className="mt-3">
