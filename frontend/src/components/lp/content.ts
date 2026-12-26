@@ -7,7 +7,7 @@
  * lab. Short sentences, everyday words, one idea per line.
  * Rules (Skillship's decisions; change only with their yes):
  *   - Price: only "plans from ₹99 per student a month" (Harsh's OK, 21 Dec
- *     2026). No other price or payment terms. Exact price after the demo.
+ *     2026). No other price or payment terms. Exact price when we talk.
  *   - "Free" only in "Free offline demo at your school", and only for
  *     Ahmedabad, Surat and Vadodara (same as the Meta ads, 21 Dec 2026).
  *   - The lab "meets CBSE's Composite Skill Lab requirements" (confirmed by
@@ -76,7 +76,7 @@ export const QUESTION: Record<
     answers: [
       { value: "not-ready", label: "Not yet. Help us get ready.", reply: "Good call. Let's get you ready." },
       { value: "started", label: "We've started. Show us more.", reply: "Great. Let's see what's missing." },
-      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+      { value: "exploring", label: "Just looking for now.", reply: "No problem. See what would fit your school." },
     ],
   },
   cost: {
@@ -84,8 +84,8 @@ export const QUESTION: Record<
     note: "It depends on your students and the labs you choose.",
     answers: [
       { value: "yes-soon", label: "Yes, we plan to buy.", reply: "Let's work it out for your school." },
-      { value: "deciding", label: "Maybe. Help us decide.", reply: "A demo will help you decide." },
-      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+      { value: "deciding", label: "Maybe. Help us decide.", reply: "We'll help you pick the right plan." },
+      { value: "exploring", label: "Just looking for now.", reply: "No problem. See what would fit your school." },
     ],
   },
   lab: {
@@ -93,8 +93,8 @@ export const QUESTION: Record<
     note: "The new session starts in April. Good labs take time to plan.",
     answers: [
       { value: "yes-soon", label: "Yes, as soon as we can.", reply: "Let's make it happen." },
-      { value: "deciding", label: "Maybe. Help us decide.", reply: "A demo will help you decide." },
-      { value: "exploring", label: "Just looking for now.", reply: "Fair enough. A demo makes it clear." },
+      { value: "deciding", label: "Maybe. Help us decide.", reply: "We'll help you pick the right plan." },
+      { value: "exploring", label: "Just looking for now.", reply: "No problem. See what would fit your school." },
     ],
   },
 };
@@ -230,7 +230,7 @@ export const PROMISES = [
 
 export const STEPS = [
   { title: "Message us", body: `Tell us about your school. ${CONTACT.anyTime}` },
-  { title: "See it working", body: "The lab, the software and how a class runs." },
+  { title: "We meet or talk", body: "We learn what your school needs and answer your questions." },
   { title: "Get your plan", body: "Made for your rooms, timetable and classes." },
   { title: "Classes start", body: "We set up the lab, place the teacher and begin." },
 ];
@@ -238,11 +238,11 @@ export const STEPS = [
 export const FAQ = [
   {
     q: "Does it cover CBSE's Composite Skill Lab?",
-    a: "It covers the machines-and-materials and AI parts that CBSE circular Skill-75/2024 asks for, and we run them for you. In the demo we map it to your school's skill subjects.",
+    a: "It covers the machines-and-materials and AI parts that CBSE circular Skill-75/2024 asks for, and we run them for you. When we talk, we map it to your school's skill subjects.",
   },
   {
     q: "What does it cost?",
-    a: "Plans start from ₹99 per student a month. Your exact price depends on your school and the labs you choose, so we share it after the demo. One promise: you get the best price in the market.",
+    a: "Plans start from ₹99 per student a month. Your exact price depends on your school and the labs you choose, so we share it when we talk. One promise: you get the best price in the market.",
   },
   {
     q: "Do we need to hire a teacher for the lab?",
@@ -254,11 +254,15 @@ export const FAQ = [
   },
   {
     q: "How much space does the lab need?",
-    a: "One room. We look at your rooms in the demo and plan the lab around the space you have.",
+    a: "One room. We look at your rooms with you and plan the lab around the space you have.",
   },
   {
     q: "Which boards is it for?",
     a: "CBSE, ICSE and state-board schools. We plan the classes and age groups with you.",
+  },
+  {
+    q: "Can we see the lab before we decide?",
+    a: "Yes. If you're still not sure after we talk, ask us for a demo.",
   },
 ];
 
@@ -300,7 +304,10 @@ export const LOGOS = [
   "/schools/logo-12.webp",
 ];
 
-/** These three cities get the free offline demo; every other city, a demo at school. */
+/**
+ * These three cities keep the free offline demo. Every other city is offered a
+ * plan, and a demo only if still unsure (Navanish, 26 Dec 2026).
+ */
 export const GUJARAT_CITIES = ["Ahmedabad", "Surat", "Vadodara"];
 /**
  * The Google Ads campaign whose ads say "Free demo". It shows only in those
@@ -319,7 +326,7 @@ export const OFFER: Record<"gujarat" | "other", Offer> = {
   },
   other: {
     big: "",
-    rest: "Get a demo at your school",
+    rest: "Get the right plan for your school",
   },
 };
 

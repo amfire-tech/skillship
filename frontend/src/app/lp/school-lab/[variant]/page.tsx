@@ -91,7 +91,7 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "ital
 export const metadata: Metadata = {
   title: "AI, robotics and Composite Skill Labs for schools",
   description:
-    "Skillship builds and runs an AI, robotics and STEM lab in your school: 11 labs, a trained teacher on campus and AI software. Get a demo at your school.",
+    "Skillship builds and runs an AI, robotics and STEM lab in your school: 11 labs, a trained teacher on campus and AI software. Get the right plan for your school.",
   robots: { index: false, follow: false },
   alternates: { canonical: "/lp/school-lab" },
 };
@@ -426,7 +426,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
               })}
             </ol>
             <p className="mt-4 text-[15px] text-[#4A5560]">Plus NeoBot robotics kits and IoT sensor kits for hands-on classes.</p>
-            <NextStep text="See which labs fit your rooms, in the demo." variant={variant} />
+            <NextStep text="Find out which labs fit your rooms." variant={variant} />
           </div>
         </section>
 
@@ -567,7 +567,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
                 </li>
               ))}
             </ul>
-            <NextStep text="Hold us to both. It starts with a demo." variant={variant} />
+            <NextStep text="Hold us to both. It starts with one message." variant={variant} />
           </div>
         </section>
 
@@ -642,7 +642,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
             <div className="text-[#d5d9de]">
               <Kicker dark>One step</Kicker>
               <Title id="final-title" dark>
-                Your AI school starts <span className={ACCENT}>with one demo.</span>
+                Your AI school starts <span className={ACCENT}>with the right plan.</span>
               </Title>
               <div className="mt-4">
                 <OfferBanner variant={variant} position="offer_final" />
