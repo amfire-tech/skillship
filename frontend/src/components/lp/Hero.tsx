@@ -25,7 +25,7 @@ export const OPEN_CALLBACK_EVENT = "skillship:open-callback";
 
 /**
  * The offer, as big as the headline: FREE demo in Ahmedabad, Surat and
- * Vadodara, "Get a demo at your school" everywhere else. The city comes from
+ * Vadodara, "Get the right plan for your school" everywhere else. The city comes from
  * the ad click. The height is fixed, so nothing jumps when the city is known.
  * The whole banner is a WhatsApp button (three quick details, then the chat).
  */
