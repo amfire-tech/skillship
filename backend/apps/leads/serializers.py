@@ -85,18 +85,23 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
     landingVariant = serializers.CharField(
         source="landing_variant", max_length=40, required=False, allow_blank=True
     )
-    # "form" or "callback" from the public site; "whatsapp" is set only by the
-    # Main Admin's "make a lead" action on a WhatsApp tap.
+    # "form", "callback", or "whatsapp": the three quick details (name, mobile,
+    # school) the landing page asks for before it opens WhatsApp.
     channel = serializers.ChoiceField(
-        choices=[DemoRequest.Channel.FORM, DemoRequest.Channel.CALLBACK],
+        choices=DemoRequest.Channel.choices,
         required=False,
         default=DemoRequest.Channel.FORM,
+    )
+    # Links a "whatsapp" lead to its tap on the button. Not stored on the lead.
+    ref = serializers.RegexField(
+        r"^[A-Z]-[A-Z0-9]{1,6}$", required=False, allow_blank=True, default="", write_only=True
     )
 
     class Meta:
         model = DemoRequest
         fields = [
             "channel",
+            "ref",
             "schoolName",
             "principalName",
             "city",
@@ -121,6 +126,10 @@ class DemoRequestCreateSerializer(serializers.ModelSerializer):
             "landingPage",
             "landingVariant",
         ]
+
+    def create(self, validated_data):
+        validated_data.pop("ref", None)
+        return super().create(validated_data)
 
 
 class DemoRequestReadSerializer(serializers.ModelSerializer):

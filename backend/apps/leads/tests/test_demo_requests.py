@@ -83,11 +83,6 @@ class TestPublicCreate:
         assert lead.city == ""
         assert lead.gclid == "test-gclid"
 
-    def test_public_cannot_claim_whatsapp_channel(self, api_client: APIClient):
-        response = api_client.post(LIST_URL, _valid_payload(channel="whatsapp"), format="json")
-        assert response.status_code == 400
-        assert DemoRequest.objects.count() == 0
-
     def test_default_channel_is_form(self, api_client: APIClient):
         api_client.post(LIST_URL, _valid_payload(), format="json")
         assert DemoRequest.objects.get().channel == "form"

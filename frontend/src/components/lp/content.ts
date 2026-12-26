@@ -29,7 +29,6 @@ export const CONTACT = {
   // on this page only; the rest of skillship.in keeps 93684 08577).
   phoneDisplay: "+91 93156 12176",
   whatsappNumber: "919315612176",
-  whatsappMessage: "Hi Skillship, I'd like a demo of your lab for our school.",
   email: "info@skillship.in",
   address: "41/143 E-5, Near Shilpgram, Tajmahal Road, Agra, Uttar Pradesh 282006",
   legalName: "Skillship Edutech",
@@ -311,32 +310,43 @@ export const FREE_DEMO_CAMPAIGN_ID = "24657069962";
 /** Hindi founder video: never shown in these cities (decision of 19 Dec 2026). */
 export const NO_FOUNDER_VIDEO_CITIES = ["Bengaluru", "Hyderabad"];
 
-export type Offer = { big: string; rest: string; ask: string };
+export type Offer = { big: string; rest: string };
 export const OFFER: Record<"gujarat" | "other", Offer> = {
   gujarat: {
     big: "FREE",
     rest: "offline demo at your school",
-    ask: "I'd like the free offline demo of your lab at our school.",
   },
   other: {
     big: "",
     rest: "Get a demo at your school",
-    ask: "I'd like a demo of your lab for our school.",
   },
 };
 
 /** The CBSE line (Skillship confirmed the lab meets the rule, 21 Dec 2026). */
 export const CBSE_LINE = "Skillship's lab meets CBSE's Composite Skill Lab requirements, and goes beyond them.";
 
+/** The three details asked before WhatsApp opens (WhatsAppForm.tsx). */
+export type Details = { name: string; phone: string; school: string };
+
+const LAB_NAME: Record<Variant, string> = {
+  "skill-lab": "Composite Skill Lab",
+  lab: "robotics and AI lab",
+  cost: "lab",
+};
+
 /**
- * The typed WhatsApp message. Nothing to fill in: the visitor only taps Send,
- * and the team asks for the school and city in the chat. The ref at the end is only a
- * backup: every tap is also logged with its click ID and time.
+ * The typed WhatsApp message, with the visitor's name and school already in
+ * it, so they only tap Send. It ends with a question, which makes the team's
+ * first reply easy. The ref ties the chat to the lead and its ad click.
  */
-export function whatsappMessage(o: { gujarat: boolean; ref?: string; variant?: Variant }) {
-  const offer = o.gujarat ? OFFER.gujarat : OFFER.other;
-  const cost = o.variant === "cost" ? "please tell me the cost of a lab for our school. " : "";
-  const text = `Hi Skillship, ${cost}${offer.ask}`;
+export function whatsappMessage(o: { gujarat: boolean; variant: Variant; ref?: string; details?: Details | null }) {
+  const lab = LAB_NAME[o.variant];
+  const hello = o.details ? `Hi Skillship, I'm ${o.details.name} from ${o.details.school}.` : "Hi Skillship,";
+  const demo = o.gujarat
+    ? `I'd like the free offline demo of your ${lab} at our school.`
+    : `I'd like a demo of your ${lab} at our school.`;
+  const ask = o.variant === "cost" ? `Please share the cost of a lab for our school. ${demo}` : demo;
+  const text = `${hello}\n\n${ask} Which day can you come?`;
   return o.ref ? `${text}\n\nRef ${o.ref}` : text;
 }
 

@@ -26,11 +26,14 @@ cause a 500 on the public form.
 from __future__ import annotations
 
 import logging
+import re
 import threading
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import connection, transaction
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -48,7 +51,7 @@ from .serializers import (
     WhatsAppTapReadSerializer,
     WhatsAppTapToLeadSerializer,
 )
-from .sheet import push_tap_to_sheet, push_to_sheet
+from .sheet import mark_tap_matched, push_tap_to_sheet, push_to_sheet
 from .siyper import push_to_siyper
 
 logger = logging.getLogger(__name__)
@@ -106,6 +109,54 @@ def _notify_owner(lead: DemoRequest) -> None:
         logger.warning("Owner email notification failed for lead %s: %s", lead.id, exc)
 
 
+# A tap and its form belong to the same visit.
+SAME_VISIT = timedelta(hours=24)
+
+
+def _save_whatsapp_form(serializer) -> tuple[DemoRequest, WhatsAppTap | None, bool]:
+    """Save the page's "before WhatsApp" details as a lead: (lead, tap, is_new).
+
+    The page sends this while WhatsApp is opening, and sends it again later if
+    it never heard back, so the same person in the same visit is one lead.
+    """
+    v = serializer.validated_data
+    ref = v.get("ref", "")
+    since = timezone.now() - SAME_VISIT
+    last10 = re.sub(r"\D", "", v["phone_number"])[-10:]
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"wa-form:{last10}"])
+        recent = DemoRequest.objects.filter(
+            channel=DemoRequest.Channel.WHATSAPP, created_at__gte=since
+        )
+        for lead in recent:
+            if re.sub(r"\D", "", lead.phone_number)[-10:] == last10:
+                return lead, None, False
+
+        # triage_notes is ours to write here; the public form can't send it.
+        lead = serializer.save(
+            triage_notes="Filled in the form before WhatsApp opened." + (f" Ref {ref}" if ref else "")
+        )
+        tap = None
+        if ref:
+            tap = (
+                WhatsAppTap.objects.filter(
+                    ref=ref,
+                    status=WhatsAppTap.Status.TAPPED,
+                    demo_request=None,
+                    created_at__gte=since,
+                )
+                .order_by("-created_at")
+                .first()
+            )
+        if tap:
+            tap.demo_request = lead
+            tap.status = WhatsAppTap.Status.LEAD
+            tap.chat_phone = lead.phone_number
+            tap.save(update_fields=["demo_request", "status", "chat_phone", "updated_at"])
+    return lead, tap, True
+
+
 class DemoRequestViewSet(ModelViewSet):
     """Public-create + admin-read viewset for demo / sales leads."""
 
@@ -127,6 +178,16 @@ class DemoRequestViewSet(ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if serializer.validated_data["channel"] == DemoRequest.Channel.WHATSAPP:
+            lead, tap, is_new = _save_whatsapp_form(serializer)
+            if is_new:
+                threading.Thread(target=_notify_owner, args=(lead,), daemon=True).start()
+                threading.Thread(target=push_to_sheet, args=(lead,), daemon=True).start()
+                threading.Thread(target=push_to_siyper, args=(lead,), daemon=True).start()
+                if tap:
+                    threading.Thread(target=mark_tap_matched, args=(tap,), daemon=True).start()
+            # Only the id: a repeat must not show the first lead's details.
+            return Response({"id": str(lead.id)}, status=status.HTTP_201_CREATED)
         lead = serializer.save()
         # Send the alert in the background so a slow mail server never keeps
         # the visitor waiting on "Sending…" (the lead is already saved).

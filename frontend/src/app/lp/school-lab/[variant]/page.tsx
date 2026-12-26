@@ -7,8 +7,8 @@
  * Owner:   Navanish
  *
  * One page, one reader, one action: a principal or school owner taps "Chat on
- * WhatsApp" (WhatsApp opens at once, message typed in), or asks for a call
- * back (role, name, mobile). Outside the (public) route group on purpose: no
+ * WhatsApp" (name, mobile and school, then WhatsApp opens with the message
+ * typed in), or asks for a call back (role, name, mobile). Outside the (public) route group on purpose: no
  * site menu, no footer links out, no chat widget. Hidden from search engines.
  *
  * The story, top to bottom (changed 21 Dec 2026 after 24 clicks, 0 leads):
@@ -58,6 +58,7 @@ import {
 } from "lucide-react";
 import { StickyCta } from "@/components/lp/StickyCta";
 import { WhatsAppButton, WhatsAppIcon } from "@/components/lp/WhatsAppButton";
+import { WhatsAppForm } from "@/components/lp/WhatsAppForm";
 import { HeroActions, HeroVideo, HideInSouth, LabTourVideo, OfferBanner, PriceTag } from "@/components/lp/Hero";
 import { ScrollProgress } from "@/components/lp/ScrollProgress";
 import {
@@ -211,7 +212,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
       style={{ ["--lp-display" as string]: "var(--font-inter), Inter, system-ui, sans-serif" }}
       className={`${serif.variable} min-h-screen bg-[#FAF7F0] font-sans text-[#0F1419] antialiased [color-scheme:light] [&_[class*='lp-display']]:tracking-[-0.02em]`}
     >
-      {/* Top bar: the logo and "WhatsApp us", which opens WhatsApp straight away. */}
+      {/* Top bar: the logo and "WhatsApp us". */}
       <header className="sticky top-0 z-30 bg-[#0F1419]">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Image src="/brand/skillship-lockup-on-dark.svg" alt="Skillship" width={132} height={32} priority className="h-8 w-auto" />
@@ -669,6 +670,7 @@ export default function SchoolLabLandingPage({ params }: { params: { variant: st
       </footer>
 
       <StickyCta variant={variant} />
+      <WhatsAppForm variant={variant} />
     </div>
   );
 }

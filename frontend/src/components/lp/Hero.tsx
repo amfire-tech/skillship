@@ -27,7 +27,7 @@ export const OPEN_CALLBACK_EVENT = "skillship:open-callback";
  * The offer, as big as the headline: FREE demo in Ahmedabad, Surat and
  * Vadodara, "Get a demo at your school" everywhere else. The city comes from
  * the ad click. The height is fixed, so nothing jumps when the city is known.
- * The whole banner is a button: one tap opens WhatsApp with the message ready.
+ * The whole banner is a WhatsApp button (three quick details, then the chat).
  */
 export function OfferBanner({ variant, position, className = "" }: { variant: Variant; position: string; className?: string }) {
   const ctx = useAdContext();
@@ -161,7 +161,7 @@ export function HeroActions({ variant, position, dark = true }: { variant: Varia
         Chat on WhatsApp
       </WhatsAppButton>
       <p className={`mt-2 text-center text-[14px] ${dark ? "text-[#a8b0b8]" : "text-[#4A5560]"}`}>
-        Opens WhatsApp with a message ready. Just tap Send.
+        3 quick details, then WhatsApp opens with your message ready.
       </p>
       {!open ? (
         <button

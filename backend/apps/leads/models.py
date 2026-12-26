@@ -103,8 +103,9 @@ class DemoRequest(TimeStampedModel):
 
     class Channel(models.TextChoices):
         # How the lead reached us. "form": the full demo form; "callback": the
-        # landing page's short "Prefer a call back?" form; "whatsapp": a chat
-        # on WhatsApp, entered by the team from a matched WhatsApp tap.
+        # landing page's short "Prefer a call back?" form; "whatsapp": the
+        # details it asks for before opening WhatsApp, or a chat added by the
+        # team or by the chat webhook.
         FORM = "form", "Demo form"
         CALLBACK = "callback", "Call-back form"
         WHATSAPP = "whatsapp", "WhatsApp chat"
